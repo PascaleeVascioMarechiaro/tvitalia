@@ -22,7 +22,7 @@ R("window.TVI={","window.TVI={testo:function(t){cues=t?[{a:-1,z:1e12,t:t}]:[]},v
 R("applica();cur=trova(","""document.addEventListener('click',function(e){var x=e.target,n,i,p;if(aperto==='pan'){while(x&&x.parentNode&&x.parentNode.id!=='gr'&&!(x.className&&/(^| )r( |$)/.test(x.className)))x=x.parentNode;if(!x||!x.parentNode)return chiudi();
  p=x.parentNode;if(p.id==='gr'){for(i=0;i<p.children.length;i++)if(p.children[i]===x){gi=i;paese='';sel=0;L=[];col='li';disegna()}return}
  n=[];for(i=0;i<p.children.length;i++)if(/(^| )r( |$)/.test(p.children[i].className))n.push(p.children[i]);sel=Math.max(0,Math.min(sel-4,L.length-RIGHE))+n.indexOf(x);col='li';ok()}
- else if(aperto==='opz'){n=$('oz').querySelectorAll('.o');for(i=0;i<n.length;i++)if(n[i]===x||n[i].contains(x)){oz=i;return ok()}chiudi()}else if(aperto==='bar')apriPan();else if(aperto)chiudi();else apriBarra()});
+ else if(aperto==='opz'){n=$('oz').querySelectorAll('.o');for(i=0;i<n.length;i++)if(n[i]===x||n[i].contains(x)){oz=i;return ok()}chiudi()}else if(aperto==='bar')apriPan();else if(aperto==='passo')ok();else if(aperto)chiudi();else apriBarra()});
 applica();cur=trova(""")
 open(D+'app.js','w',encoding='utf8').write(s)
 shutil.copy(S+'guida-worker.js',D)

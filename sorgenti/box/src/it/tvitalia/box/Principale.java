@@ -178,7 +178,7 @@ public class Principale extends Activity implements Player.Listener {
     }
 
     /** Vero quando l'app e' sullo schermo. */
-    static volatile boolean davanti;
+    static volatile boolean davanti, aperta;
     private static boolean ascolta;
     /** Se il box esce dallo standby mentre l'app e' ancora in memoria, torna davanti. */
     private void ascoltaSchermo() {
@@ -212,12 +212,27 @@ public class Principale extends Activity implements Player.Listener {
             } catch (Exception e) { return ""; }
         }
         /** 0 spento, 1 acceso, 2 acceso ma manca il permesso. */
-        @JavascriptInterface public int avvio() { return !Avvio.acceso(Principale.this) ? 0 : Avvio.permesso(Principale.this) ? 1 : 2; }
-        @JavascriptInterface public void impostaAvvio(boolean si) { Avvio.memoria(Principale.this).edit().putBoolean("si", si).commit(); }
+        @JavascriptInterface public int avvio() { return Avvio.stato(Principale.this); }
+        /** Mette o toglie TV Italia tra le schermate iniziali e apre la scelta di Android. */
+        @JavascriptInterface public boolean casa(boolean si) {
+            Avvio.impostaCasa(Principale.this, si);
+            if (!si) return true;
+            try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS)); return true; } catch (Exception e) { /* si passa dal tasto Home */ }
+            try { startActivity(Avvio.iniziale().addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception e) { return false; }
+        }
+        /** Con TV Italia come schermata iniziale, apre quella del box con tutte le altre app. */
+        @JavascriptInterface public boolean altreApp() {
+            for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(Avvio.iniziale(), 0)) {
+                if (r.activityInfo == null || r.activityInfo.packageName.equals(getPackageName()) || r.activityInfo.packageName.equals("com.android.settings") || r.activityInfo.packageName.equals("com.android.tv.settings")) continue;
+                try { startActivity(new android.content.Intent(android.content.Intent.ACTION_MAIN).setClassName(r.activityInfo.packageName, r.activityInfo.name).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception e) { /* si prova la prossima */ }
+            }
+            try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS)); return true; } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public void impostaAvvio(boolean si) { Avvio.memoria(Principale.this).edit().putBoolean("si", si).putBoolean("bloccata", false).remove("primo").commit(); }
         @JavascriptInterface public boolean chiediPermesso() {
             android.net.Uri u = android.net.Uri.parse("package:" + getPackageName());
             String[] az = {android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS};
-            for (String x : az) try { startActivity(new android.content.Intent(x, u)); return true; } catch (Exception e) { /* questa schermata sul box non c'e' */ }
+            for (String x : az) for (int k = 0; k < 2; k++) try { startActivity(k == 0 ? new android.content.Intent(x, u) : new android.content.Intent(x)); return true; } catch (Exception e) { /* questa schermata sul box non c'e' */ }
             return false;
         }
         @JavascriptInterface public String box() {
@@ -401,7 +416,7 @@ public class Principale extends Activity implements Player.Listener {
     @Override public void onWindowFocusChanged(boolean si) { super.onWindowFocusChanged(si); if (si) intero(); }
     @Override protected void onStart() {
         super.onStart();
-        davanti = true;
+        davanti = aperta = true;
         attivo = true; intero();
         if (web != null) { web.onResume(); js("NATV(1)"); }
     }

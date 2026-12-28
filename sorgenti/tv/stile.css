@@ -3,7 +3,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#000;color:#f3f1
 #v{position:absolute;left:0;top:0;width:1920px;height:1080px}
 #v{background:#000}
 b,h1{font-weight:600}i{font-style:normal}
-#pan,#gui,#bar,#msg,#num,#toast,#opz,#sub,#tmp,#gv{position:absolute;display:none}
+#pan,#gui,#bar,#msg,#num,#toast,#opz,#sub,#tmp,#gv,#pas{position:absolute;display:none}
 /* i menu non stanno in scatole: il video sfuma nel verde */
 #pan,#gui,#opz,#bar,#msg,#tmp,#gv{left:0;top:0;width:1920px;height:1080px;z-index:1}
 #pan:before,#gui:before,#opz:before,#bar:before,#msg:before,#tmp:before,#gv:before{content:"";position:absolute;left:-64px;top:-36px;width:2048px;height:1152px;z-index:-1}
@@ -61,7 +61,7 @@ b,h1{font-weight:600}i{font-style:normal}
 #bk{position:absolute;left:44px;top:26px;width:1200px;font-size:36px;line-height:48px;color:#f3f1e7}
 
 /* spostarsi nella diretta */
-#td{position:absolute;left:80px;top:724px;font-weight:200;font-size:150px;line-height:160px;letter-spacing:-3px;color:#dcbf82}
+#td{position:absolute;left:80px;top:752px;font-weight:300;font-size:116px;line-height:130px;letter-spacing:-2px;color:#dcbf82}
 #tt{position:absolute;right:80px;top:772px;width:1100px;text-align:right;font-size:44px;line-height:56px;font-weight:600}
 #ti{position:absolute;right:80px;top:832px;width:1100px;text-align:right;font-size:34px;line-height:42px;color:#f3f1e7}
 #tl{position:absolute;left:80px;right:80px;top:934px;height:8px;border-radius:4px;background:rgba(243,241,231,.24)}#tf{height:8px;border-radius:4px;background:#dcbf82}
@@ -108,3 +108,7 @@ b,h1{font-weight:600}i{font-style:normal}
 @-webkit-keyframes onda{from{-webkit-transform:scaleY(.2)}to{-webkit-transform:scaleY(1)}}@keyframes onda{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
 /* tendina */
 .o.t svg{position:absolute;right:28px;top:16px;width:36px;height:36px}.o.d{padding-left:128px}.o.d i{left:80px}
+/* un passo da fare */
+#pas{left:-64px;top:-36px;width:2048px;height:1152px;z-index:3;background:#0a2a25;padding:300px 230px 0}
+#pas h1{font-size:84px;line-height:100px;font-weight:600}#pas p{font-size:46px;line-height:66px;color:#c3d5ce;margin:30px 0 56px}
+#pas b{display:inline-block;height:96px;line-height:96px;padding:0 60px;border-radius:48px;background:#f3f1e7;color:#0a2a25;font-size:46px;font-weight:600}#pas u{display:block;text-decoration:none;font-size:36px;color:#a9c3ba;margin-top:40px}
