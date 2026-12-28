@@ -113,3 +113,4 @@ b,h1{font-weight:600}i{font-style:normal}
 #pas{left:-64px;top:-36px;width:2048px;height:1152px;z-index:3;background:#0a2a25;padding:300px 230px 0}
 #pas h1{font-size:84px;line-height:100px;font-weight:600}#pas p{font-size:46px;line-height:66px;color:#c3d5ce;margin:30px 0 56px}
 #pas b{display:inline-block;height:96px;line-height:96px;padding:0 60px;border-radius:48px;background:#f3f1e7;color:#0a2a25;font-size:46px;font-weight:600}#pas u{display:block;text-decoration:none;font-size:36px;color:#a9c3ba;margin-top:40px}
+.gn{position:absolute;left:72px;top:372px;width:270px;font-size:32px;line-height:40px;font-weight:600;color:#dcbf82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

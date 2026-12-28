@@ -1296,14 +1296,19 @@ const mille=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.');
 const quanti1=(n,a,b)=>mille(n)+' '+(n===1?a:b);
 
 /* ---------- elenco ---------- */
-const FILT=['Tutti','Preferiti','Nazionali','Rai','Mediaset','Notizie','Bambini','Sport','Musica','Locali'];
+const FILT=['Tutti','Preferiti','Nazionali','Locali','Rai','Mediaset','Notizie','Bambini','Sport','Musica'];
+/* locali: la zona di ogni emittente sta in zone.json, "Regione/Provincia" */
+const ZO=/*@ZONE@*/{},ZK={};for(const z in ZO)ZO[z].forEach(k=>ZK[k]=z);
+const zona=c=>ZK[c.nk]||ZK[c.k]||'',ZC='Campania/Avellino';
+const zone=()=>{const s=new Set();C.forEach(c=>{if(!c.m&&group(c)==='Locali')s.add(zona(c).split('/')[0]||'~')});return[['z:+','Avellino']].concat([...s].sort().map(r=>['z:'+r,r==='~'?'Altre':r]))};
+const inZona=(c,f)=>{const z=zona(c);return f==='z:+'?z===ZC:f==='z:~'?!z:z.split('/')[0]===f.slice(2)};
 let fonte=load('fonte','it');
 const mia=()=>fonte==='mondo'?{id:'mondo',n:'Mondo'}:fonte==='radio'?{id:'radio',n:'Radio'}:mie.find(l=>l.id===fonte);
 function gruppi(){const g=new Map();C.forEach(c=>{if(c.m===fonte&&c.i.a)g.set(c.i.a,(g.get(c.i.a)||0)+1)});return[...g]}
 function chips(){if(fonte!=='it'&&!mia())fonte='it';
  $('fonti').hidden=false;$('fonti').innerHTML=[{id:'it',n:'Italia'},{id:'mondo',n:'Mondo'},{id:'radio',n:'Radio'}].concat(mie).map(l=>`<button data-fonte="${l.id}" aria-pressed="${l.id===fonte}">${esc(l.n)}</button>`).join('')+`<button class="piu" data-tab="liste">${ic('piu')}Lista</button>`;
  const r=(k,n)=>`<button aria-pressed="${k===filt}" data-f="${esc(k)}">${esc(n)}</button>`;let h;
- if(fonte==='it'){if(!FILT.includes(filt))filt='Tutti';h=FILT.map(f=>r(f,f)).join('')}
+ if(fonte==='it'){const loc=filt==='Locali'||filt.startsWith('z:');if(!FILT.includes(filt)&&!loc)filt='Tutti';h=loc?`<button data-f="Nazionali">‹ Tutte</button>`+r('Locali','Locali')+zone().map(z=>r(z[0],z[1])).join(''):FILT.map(f=>r(f,f)).join('')}
  else{const g=gruppi();if(!/^(Tutti|Preferiti)$/.test(filt)&&!g.some(x=>'g:'+x[0]===filt))filt='Tutti';h=r('Tutti','Tutti')+r('Preferiti','Preferiti')+(g.length>8?`<button data-gruppi="1">${fonte==='mondo'?'Paesi':'Gruppi'} (${g.length})</button>`:'');
   const v=g.slice(0,30);if(filt.startsWith('g:')&&!v.some(x=>'g:'+x[0]===filt))v.unshift([filt.slice(2)]);if(g.length>1)h+=v.map(x=>r('g:'+x[0],x[0])).join('')}
  $('chips').innerHTML=h}
@@ -1312,11 +1317,12 @@ function sel(){const q=$('q').value.trim().toLowerCase();
  if(q){const l=C.filter(c=>c.name.toLowerCase().includes(q)||String(c.num)===q||(now(c)?.t||'').toLowerCase().includes(q)),qui=c=>(c.m||'it')===fonte;return l.filter(qui).concat(l.filter(c=>!qui(c)))}
  if(filt==='Preferiti')return C.filter(c=>fav.has(c.k));
  if(fonte!=='it')return C.filter(c=>c.m===fonte&&(filt==='Tutti'||'g:'+c.i.a===filt));
+ if(filt==='Locali'||filt.startsWith('z:')){const m=c=>zona(c)===ZC?' ':(zona(c)||'~/~').split('/').reverse()[0]||'~';return C.filter(c=>!c.m&&group(c)==='Locali'&&(filt==='Locali'||inZona(c,filt))).map((c,i)=>[c,i]).sort((a,b)=>filt==='Locali'?a[1]-b[1]:m(a[0])<m(b[0])?-1:m(a[0])>m(b[0])?1:a[1]-b[1]).map(x=>x[0])}
  return C.filter(c=>{if(c.m)return false;const g=group(c);if(filt==='Nazionali')return g!=='Locali';if(filt==='Rai'||filt==='Mediaset'||filt==='Locali')return g===filt;return filt==='Tutti'||kinds(c).includes(filt)})}
 const okimg=new Set(),noimg=new Set();
 const logo=c=>`<span class="lg">${esc(c.name.slice(0,14))}${c.logo&&!noimg.has(c.logo)?`<img loading="lazy" src="${esc(c.logo)}" alt="" style="opacity:${okimg.has(c.logo)?1:0}">`:''}</span>`;
 const numero=c=>`<span class="nu${c.num>99?' tre':''}">${c.num||''}</span>`;
-function nowHtml(c){const p=now(c),l=c.m&&(c.m!==fonte||filt==='Preferiti')?mie.find(x=>x.id===c.m):0;return p?`<small>${esc(p.t)}</small><span class="bar"><u style="width:${((Date.now()-p.s)/(p.f-p.s)*100).toFixed(1)}%"></u></span>`:`<small>${esc(l?l.n:c.m==='mondo'&&c.s[0].geo?(filt==='g:'+c.i.a?'Forse':c.i.a+', forse')+' visibile solo dal suo paese':c.m==='mondo'&&filt==='g:'+c.i.a?'In diretta':c.i.a||kinds(c).slice(0,2).join(', ')||'Diretta')}</small>`}
+function nowHtml(c){const p=now(c),l=c.m&&(c.m!==fonte||filt==='Preferiti')?mie.find(x=>x.id===c.m):0;return p?`<small>${esc(p.t)}</small><span class="bar"><u style="width:${((Date.now()-p.s)/(p.f-p.s)*100).toFixed(1)}%"></u></span>`:`<small>${esc(l?l.n:c.m==='mondo'&&c.s[0].geo?(filt==='g:'+c.i.a?'Forse':c.i.a+', forse')+' visibile solo dal suo paese':c.m==='mondo'&&filt==='g:'+c.i.a?'In diretta':(group(c)==='Locali'&&zona(c)?zona(c).split('/').reverse().filter(Boolean).join(', '):'')||c.i.a||kinds(c).slice(0,2).join(', ')||'Diretta')}</small>`}
 const stella=(c,k)=>`<button class="${k}" data-pref="${c.k}" aria-pressed="${fav.has(c.k)}" aria-label="Preferito: ${esc(c.name)}">${ic('stella')}</button>`;
 function draw(){const all=sel(),hid=x=>dead(x)&&!naz(x)&&!fav.has(x.k),off=all.filter(hid),tl=showOff?all:all.filter(x=>!hid(x)),l=tl.slice(0,quanti),y=$('ch').scrollTop,q=$('q').value.trim();
  $('ch').classList.toggle('senza',!l.some(c=>c.num));
