@@ -1,4 +1,5 @@
 -keep class it.tvitalia.box.Principale { *; }
+-keep class it.tvitalia.box.Avvio { *; }
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
 -keepattributes *Annotation*,SourceFile,LineNumberTable
 -dontwarn org.checkerframework.**

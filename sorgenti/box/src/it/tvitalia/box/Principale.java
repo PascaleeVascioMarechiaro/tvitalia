@@ -43,6 +43,11 @@ import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.hls.HlsMediaSource;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.extractor.Extractor;
+import androidx.media3.extractor.ExtractorsFactory;
+import androidx.media3.extractor.mp3.Mp3Extractor;
+import androidx.media3.extractor.ts.AdtsExtractor;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -224,7 +229,7 @@ public class Principale extends Activity implements Player.Listener {
     // ---- lettore ----
     private void crea() {
         if (p != null) return;
-        DefaultHttpDataSource.Factory rete = new DefaultHttpDataSource.Factory().setUserAgent(Rete.CHI).setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(9000).setReadTimeoutMs(9000);
+        rete = new DefaultHttpDataSource.Factory().setUserAgent(Rete.CHI).setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(9000).setReadTimeoutMs(9000);
         p = new ExoPlayer.Builder(this, new DefaultRenderersFactory(this).setEnableDecoderFallback(true))
             .setMediaSourceFactory(new HlsMediaSource.Factory(rete))
             .setLoadControl(new DefaultLoadControl.Builder().setBufferDurationsMs(15000, 30000, 1500, 3000).setTargetBufferBytes(40 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
@@ -240,6 +245,7 @@ public class Principale extends Activity implements Player.Listener {
         return Math.max(1920, m == null ? 0 : Math.max(m.getPhysicalWidth(), m.getPhysicalHeight()));
     }
 
+    private DefaultHttpDataSource.Factory rete;
     private void apri(String u) {
         if (!attivo) return;
         crea();
@@ -248,9 +254,8 @@ public class Principale extends Activity implements Player.Listener {
         p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon().clearOverrides().clearViewportSizeConstraints().setMaxVideoSize(larga(), Integer.MAX_VALUE).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).setPreferredAudioLanguage("it").build());
         // le radio mp3 e aac arrivano con #radio in fondo: il formato lo riconosce il lettore
         boolean radio = u.endsWith("#radio");
-        MediaItem.Builder mi = new MediaItem.Builder().setUri(radio ? u.substring(0, u.length() - 6) : u);
-        if (!radio) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
-        p.setMediaItem(mi.build());
+        if (radio) p.setMediaSource(new ProgressiveMediaSource.Factory(rete, new ExtractorsFactory() { @Override public Extractor[] createExtractors() { return new Extractor[]{new Mp3Extractor(), new AdtsExtractor()}; } }).createMediaSource(MediaItem.fromUri(u.substring(0, u.length() - 6))));
+        else p.setMediaItem(new MediaItem.Builder().setUri(u).setMimeType(MimeTypes.APPLICATION_M3U8).build());
         p.setPlayWhenReady(true);
         p.prepare();
         h.removeCallbacks(giro);

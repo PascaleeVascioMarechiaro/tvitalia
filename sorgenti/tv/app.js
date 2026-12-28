@@ -10,7 +10,11 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function load(k,d){try{var x=JSON.parse(localStorage.getItem('tvi.'+k));return x==null?d:x}catch(e){return d}}
 function save(k,x){try{localStorage.setItem('tvi.'+k,JSON.stringify(x))}catch(e){}}
 function key(s){return s.split('@')[0].toLowerCase().replace(/\.(it|va|sm)$/,'').replace(/[^a-z0-9]/g,'').replace(/hd$/,'')}
-function hm(t){var d=new Date(t),m=d.getMinutes();return('0'+d.getHours()).slice(-2)+':'+('0'+m).slice(-2)}
+/* ora italiana sempre, anche se l'apparecchio ha il fuso sbagliato: ora legale dall'ultima domenica di marzo all'ultima di ottobre, all'una UTC */
+function legale(a,m){var d=new Date(Date.UTC(a,m,31,1));return d.getTime()-d.getUTCDay()*864e5}
+function ita(t){var a=new Date(t).getUTCFullYear();return new Date(t+(t>=legale(a,2)&&t<legale(a,9)?72e5:36e5))}
+function alleOre(t,g,o,m){var d=ita(t),x=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+g,o,m)-36e5;return ita(x).getUTCHours()===o?x:x-36e5}
+function hm(t){var d=ita(t);return('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2)}
 function show(id,on){$(id).style.display=on?'block':'none'}
 function trim(s){return s.replace(/^\s+|\s+$/g,'')}
 var C=[],epg={},fav=load('fav',{}),dead=load('dead',{}),cur=null,prima=null,raw=load('raw',null)||window.SEME;
@@ -135,9 +139,9 @@ function apri(id,u){var finito=false;function male(p){if(finito||id!==run)return
   if(partito&&!inOnda&&!v.paused&&v.readyState>2){if(ini<0||c<ini||c>ini+3)ini=c;else if(c>ini+0.3){inOnda=true;passo('IN ONDA');nota('in onda '+v.videoWidth+'x'+v.videoHeight);parte(id)}}
   setTimeout(guarda,350)})();
  /* le radio mp3 e aac le suona direttamente l'apparecchio; sul box servono al lettore nativo */
- if(cur.r&&!/\.m3u8/i.test(u)){if(window.NAT){if(!NAT.versione||NAT.versione()<6){motivo='Per questa radio installa il lettore nuovo dalle opzioni.';return male('lettore vecchio')}u+='#radio'}
+ if(cur.r&&!/\.m3u8/i.test(u)){if(window.NAT){if(!NAT.versione||NAT.versione()<7){motivo='Per questa radio installa il lettore nuovo dalle opzioni.';return male('lettore vecchio')}u+='#radio'}
   else{diretto=partito=true;v.onerror=function(){male('radio')};v.src=u;try{var pr=v.play();if(pr&&pr.then)pr.then(null,function(){})}catch(e){}return}}
- h=new Hls({renderTextTracksNatively:false,maxBufferLength:20,maxMaxBufferLength:30,maxBufferSize:25e6,liveBackBufferLength:8,liveSyncDurationCount:4,liveMaxLatencyDurationCount:12,testBandwidth:false,abrEwmaDefaultEstimate:Math.max(8e5,Math.min(12e6,load('banda',3e6)*.8)),
+ h=new Hls({renderTextTracksNatively:false,maxBufferLength:20,maxMaxBufferLength:30,maxBufferSize:25e6,liveBackBufferLength:8,liveSyncDurationCount:4,liveMaxLatencyDurationCount:12,testBandwidth:false,abrEwmaDefaultEstimate:Math.max(8e5,Math.min(12e6,load('banda',8e6)*.8)),
   xhrSetup:function(x){x.withCredentials=!!TVI.cred},manifestLoadingTimeOut:9000,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2,fragLoadingMaxRetry:4});
  fpsN=fpsT=0;h.on(Hls.Events.FRAG_PARSING_DATA,function(_,d){if(id===run&&d.type==='video'&&d.nb>5&&d.endDTS>d.startDTS){fpsN=d.nb;fpsT=d.endDTS-d.startDTS}});
  h.on(Hls.Events.LEVEL_SWITCHED,function(_,d){if(id!==run)return;if(frL>=0&&d.level!==frL)cambi++;frL=d.level;if(aperto==='bar')qualita()});
@@ -195,7 +199,7 @@ var spostato=false,cura=0;
    si scende solo se serve e si risale solo dopo un minuto tranquillo con margine; dopo una discesa si aspetta sempre di piu'. */
 var frL=-1,frT=0,frNo=0,frA=0,cambi=0,blocchi=0,blT=0;
 function frLiv(bw){var l=(h&&h.levels)||[],i,n=0;for(i=0;i<l.length;i++)if((l[i].bitrate||0)*1.5<bw)n=i;return n}
-function frenoVia(){if(window.NAT||!h||!h.levels||h.levels.length<2)return;frL=-1;frT=Date.now();frNo=0;frA=0;h.autoLevelCapping=frLiv(load('banda',45e5))}
+function frenoVia(){if(window.NAT||!h||!h.levels||h.levels.length<2)return;frL=-1;frT=Date.now();frNo=0;frA=0;h.autoLevelCapping=frLiv(load('banda',8e6))}
 function frenoGiu(n,p){var t=Date.now();h.autoLevelCapping=n;frT=t;frA=Math.min(4,frA+1);frNo=t+frA*3*6e4;nota('qualita\u0300 '+n+': '+p)}
 function bloccata(){var t=Date.now();blocchi++;nota('blocco '+blocchi+' qualita\u0300 '+(h?h.loadLevel:'')+' velocita\u0300 '+(h&&h.bandwidthEstimate?(h.bandwidthEstimate/1e6).toFixed(1):'?'));if(!window.NAT&&h&&prQ==='auto'&&h.levels&&h.loadLevel>0&&t-blT<9e4)frenoGiu(h.loadLevel-1,'blocchi');blT=t}
 setInterval(function(){if(window.NAT||!h||!motore||!h.levels||h.levels.length<2||prQ!=='auto'||v.paused)return;var t=Date.now(),b=h.bandwidthEstimate,c=h.autoLevelCapping,l=h.loadLevel,n;if(!(b>0)||c<0||t-frT<8000)return;
@@ -238,11 +242,11 @@ setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 function sezAvvio(sez,voce){var a;if(window.NAT){if(!NAT.avvio)return;a=NAT.avvio();sez('All\u2019accensione',a===2?'Manca un permesso: apri qui sotto e attiva TV Italia Box':'');
   if(a===2)voce('Dai il permesso',false,function(){if(!NAT.chiediPermesso())toast('Questo box non ha la schermata del permesso')});voce('Apri TV Italia da sola',a>0,function(){NAT.impostaAvvio(a===0);toast(a===0?'Alla prossima accensione si apre da sola':'All\u2019accensione non si apre pi\u00f9')})}
  else sez('All\u2019accensione','Per aprirla da sola: Impostazioni, Sistema, Impostazioni avanzate, Esecuzione automatica ultima applicazione')}
-var LETTORE=6;
+var LETTORE=7;
 function lettoreNuovo(){chiudi();toast('Scarico il lettore nuovo. Poi premi Installa');NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-'+LETTORE+'.apk')}
 window.NATI=function(n){if(n===-1&&aperto!=='tempo')return;if(n>0)toast('Lettore non installato. Riprova dalle opzioni')};
 /* quando questo apparecchio ha preso la versione che sta usando */
-function quando(){var t=load('versd',0),d=new Date(t);return t?', aggiornata il '+d.getDate()+' '+'gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre'.split(',')[d.getMonth()]+' alle '+hm(t):''}
+function quando(){var t=load('versd',0),d=ita(t);return t?', aggiornata il '+d.getUTCDate()+' '+'gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre'.split(',')[d.getUTCMonth()]+' alle '+hm(t):''}
 /* tasto Aggiorna: programma dell'app, elenco dei canali e guida, e dice com'e' andata */
 var agg=0;
 function memo(k){try{return JSON.parse(localStorage.getItem('tvi.agg.'+k))}catch(e){return null}}
@@ -294,14 +298,14 @@ var fpsN=0,fpsT=0;
 function qualita(){var o=[],l=null,f=0;try{if(motore&&h){l=h.levels&&h.levels[h.currentLevel];if(v.videoHeight)o.push(v.videoWidth+'\u00d7'+v.videoHeight);
   f=fpsT?fpsN/fpsT:(l&&l.attrs?parseFloat(l.attrs['FRAME-RATE'])||0:0);if(f>1)o.push(Math.round(f)+' fps');if(l&&l.bitrate)o.push((l.bitrate/1e6).toFixed(1).replace('.',',')+' Mb/s')}}catch(e){}
  var re=ritardo();if(re>12)o.unshift('In differita di '+durata(re));
- $('qual').innerHTML=o.join(' &middot; ')}
+ $('qual').innerHTML=o.join(', ')}
 setInterval(function(){if(aperto==='bar')qualita()},700);
 function barra(){qualita();var t=Date.now()-ritardo()*1000,p=prog(cur),i=ora(cur,t);$('bar').className=cur.num?'n'+String(cur.num).length:'';$('bn').innerHTML=(cur.num?'<i>'+cur.num+'</i>':'')+'<span>'+esc(cur.name)+(cur.p?', '+esc(nomeP(cur.p)):'')+(fav[cur.k]?'  \u2605':'')+'</span>';$('ora').innerHTML=hm(Date.now());
  if(i<0){$('bt').innerHTML=t<Date.now()-12000?'In differita':'In diretta';$('bf').style.width='0';$('bx').innerHTML=cur.p?'':guidaOk?'Programmi non disponibili per questo canale':'Carico i programmi\u2026';return}
  $('bt').innerHTML=esc(p[i].t);$('bf').style.width=((t-p[i].s)/(p[i].f-p[i].s)*100)+'%';
  $('bx').innerHTML=hm(p[i].s)+' \u2013 '+hm(p[i].f)+(p[i+1]?'. Dopo: '+esc(p[i+1].t):'')}
 function apriBarra(){if(!cur)return;chiudi();aperto='bar';barra();show('bar',1);barT=setTimeout(function(){if(aperto==='bar')chiudi()},5000)}
-function apriPan(){chiudi();aperto='pan';col='li';L=lista(GRUPPI[gi]);if(cur&&L.indexOf(cur)<0&&!(L[0]&&L[0].paese)){if(cur.p){gi=GRUPPI.length-1;paese=cur.p}else gi=0;L=lista(GRUPPI[gi])}sel=Math.max(0,L.indexOf(cur));disegna();show('pan',1)}
+function apriPan(){chiudi();aperto='pan';col='li';L=lista(GRUPPI[gi]);if(cur&&L.indexOf(cur)<0&&!(L[0]&&L[0].paese)){if(cur.r)gi=GRUPPI.indexOf('Radio');else if(cur.p){gi=GRUPPI.indexOf('Mondo');paese=cur.p}else gi=0;L=lista(GRUPPI[gi])}sel=Math.max(0,L.indexOf(cur));disegna();show('pan',1)}
 function disegna(){if(GRUPPI[gi]==='Mondo'&&!W.length&&!mondoIn&&Date.now()-mondoE>20000){mondoE=Date.now();mondo()}var h='',i,c,p,o,k=L[sel]&&L[sel].k;L=lista(GRUPPI[gi]);for(i=0;i<L.length;i++)if(L[i].k===k){sel=i;break}
  sel=Math.max(0,Math.min(sel,L.length-1));
  for(i=0;i<GRUPPI.length;i++)h+='<div class="'+(i===gi?(col==='gr'?'f':'on'):'')+'">'+GRUPPI[i]+'</div>';$('gr').innerHTML=h;h='';
@@ -318,9 +322,9 @@ function dettaglio(){var c=col==='li'?L[sel]:null,p,o,h='';if(!c){$('det').inner
 /* ---- guida TV completa: canali in riga, ore in colonna, una settimana ---- */
 var GC=[],gv={t:0,r:0,x:0,d:-1},GW=9e6,GL=1500,GR=7,GIORNI=['Domenica','Luned\u00ec','Marted\u00ec','Mercoled\u00ec','Gioved\u00ec','Venerd\u00ec','Sabato'];
 function mezz(t){return Math.floor(t/18e5)*18e5}
-function giorno(t){var a=new Date(),b=new Date(t),n;a.setHours(12,0,0,0);b.setHours(12,0,0,0);n=Math.round((b-a)/864e5);return n===0?'Oggi':n===1?'Domani':n===-1?'Ieri':GIORNI[b.getDay()]+' '+b.getDate()}
+function giorno(t){var a=ita(Date.now()),b=ita(t),n=Math.floor(b.getTime()/864e5)-Math.floor(a.getTime()/864e5);return n===0?'Oggi':n===1?'Domani':n===-1?'Ieri':GIORNI[b.getUTCDay()]+' '+b.getUTCDate()}
 function giorni(){var o=[{n:'Adesso',t:Date.now()}],m=0,i,p,d;for(i=0;i<GC.length;i++){p=prog(GC[i]);m=Math.max(m,p[p.length-1].f)}
- for(i=0;i<8;i++){d=new Date();d.setDate(d.getDate()+i);d.setHours(21,10,0,0);if(d.getTime()<Date.now())continue;if(d.getTime()>m)break;o.push({n:i===0?'Stasera':giorno(d.getTime()),t:d.getTime()})}return o}
+ for(i=0;i<8;i++){d=alleOre(Date.now(),i,21,10);if(d<Date.now())continue;if(d>m)break;o.push({n:i===0?'Stasera':giorno(d),t:d})}return o}
 function alle(c,t){var p=prog(c),i;for(i=0;i<p.length;i++)if(p[i].f>t)return i;return p.length-1}
 function apriGuida(){var l=lista('Tutti'),i;GC=[];for(i=0;i<l.length;i++)if(prog(l[i]).length)GC.push(l[i]);if(!GC.length)return toast(guidaOk?'La guida TV ora non si scarica'+(guidaE?' ('+guidaE+')':'')+'. Riprovo da solo':'Carico la guida TV, un momento\u2026');
  chiudi();aperto='guida';gv={t:mezz(Date.now()),r:Math.max(0,GC.indexOf(cur)),x:Date.now(),d:-1};disGuida();show('gv',1)}
