@@ -267,7 +267,7 @@ h3.gg{margin:26px 0 8px;color:var(--peach)}
 <div id="liste"><form id="fl"><h2>Aggiungi una lista m3u</h2><p class="sub">Incolla il link di una lista o di un singolo canale. L’app la ricontrolla ogni 10 minuti; i canali italiani restano come sono.</p><div class="fr"><input id="fu" type="text" inputmode="url" aria-label="Link della lista" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="https://"><button type="button" id="inc">Incolla</button></div><p id="fe" role="status"></p><button class="p" id="fb">Aggiungi la lista</button></form><h2>Le liste</h2><div id="lm"></div></div></div></div>
 <nav id="tab"><button id="t1" data-tab="canali" aria-pressed="true"></button><button id="t2" data-tab="guida" aria-pressed="false"></button><button id="t3" data-tab="liste" aria-pressed="false"></button></nav>
 <dialog id="d"></dialog><div id="toast" role="status" hidden></div>
-<script>window.TVI_PC=true;</script><script src="/hls.js"></script>
+<script>window.TVI_PC=window.TVI_PC!==false;</script><script src="/hls.js"></script>
 <script>(function(){var module=void 0,exports=void 0,define=void 0;/*! MIT License. Copyright 2015-2018 Richard Moore <me@ricmoo.com>. See LICENSE.txt. */
 (function(root) {
     "use strict";
@@ -1107,6 +1107,8 @@ function parse(t,src){const o=[];let e=null;for(let l of t.split(/\r?\n/)){l=l.t
   const name=raw.replace(/[ⒼⓈⓎⓉ]/g,'').replace(/\(\d+p\)|\[[^\]]*\]|\(Geo\)/g,'').replace(/\s+/g,' ').trim();
   o.push({name,id:a('tvg-id'),num:+a('tvg-chno')||0,logo:a('tvg-logo'),res,geo,url:l,src,grp:a('group-title')});e=null}}return o}
 function okUrl(u){try{const h=new URL(u);return /^https?:$/.test(h.protocol)&&!NOHOST.test(h.host)&&(/\.m3u/i.test(u)||/%2Em3u8/i.test(u)||h.hostname.endsWith('.rai.it'))}catch{return false}}
+/* indirizzi presi dai siti delle emittenti, da provare per primi */
+const PIU={ottochannel:'https://load-balancer.azotosolutions.com/cdnedge/smil:live.smil/playlist.m3u8'};
 function build(a,b){const m=new Map(),byName=new Map();
  const add=x=>{if(!okUrl(x.url)||PAY.test(x.name))return;
   const nk=key(x.name),ik=x.id?key(x.id):nk;let c=m.get(ik)||byName.get(nk)||byName.get(ik);
@@ -1114,7 +1116,8 @@ function build(a,b){const m=new Map(),byName=new Map();
   byName.set(nk,c);byName.set(ik,c);
   if(!c.s.some(s=>s.url===x.url))c.s.push({url:x.url,res:x.res,geo:x.geo,src:x.src})};
  a.forEach(add);b.filter(x=>!BRAND.test(x.name+' ')).forEach(add);
- return [...new Set(m.values())].sort((p,q)=>naz(q)-naz(p)||(p.num||9999)-(q.num||9999)||p.name.localeCompare(q.name,'it'))}
+ const S=[...new Set(m.values())];S.forEach(c=>{if(PIU[c.nk]&&c.s[0].url!==PIU[c.nk])c.s.unshift({url:PIU[c.nk],src:'emittente'})});
+ return S.sort((p,q)=>naz(q)-naz(p)||(p.num||9999)-(q.num||9999)||p.name.localeCompare(q.name,'it'))}
 // Per legge i numeri 10-19 e da 71 in su sono delle TV locali o tematiche
 const naz=c=>((c.num>0&&c.num<10)||(c.num>19&&c.num<71))&&!/^peer/i.test(c.name);
 const group=c=>{const n=c.name;if(/^rai /i.test(n))return'Rai';
@@ -1157,7 +1160,7 @@ const nomeLista=(t,u)=>{const m=/#PLAYLIST:([^\r\n]+)/.exec(t)||/#EXTM3U[^\r\n]*
 function pagListe(){pagListe0();if(window.TVI_V)$('lm').insertAdjacentHTML('beforeend','<p class="sub" style="padding:16px">Versione '+window.TVI_V+(load('versd',0)?', aggiornata il '+new Date(load('versd',0)).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+' alle '+hm(load('versd',0)):'')+'.<br>Si aggiorna da sola.</p><button class="p" id="aggtutto" style="width:100%">Aggiorna adesso</button>')}
 document.addEventListener('click',e=>{if(e.target.id==='aggtutto')aggiornaTutto(e.target)});
 async function aggiornaTutto(b){if(b.disabled)return;b.disabled=true;b.textContent='Controllo…';const V=window.TVI_V||0,memo=k=>{try{return JSON.parse(localStorage.getItem('tvi.agg.'+k))}catch{return null}},fine=s=>{toast(s);const x=$('aggtutto');if(x){x.disabled=false;x.textContent='Aggiorna adesso'}};lists();loadEpg();
- let x;try{x=JSON.parse(await get((window.TVI_CASA||'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/')+'versione.json?'+Date.now())).telefono}catch{return fine('Non riesco a controllare. Verifica la connessione')}
+ let x;try{x=JSON.parse(await get((window.TVI_CASA||'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/')+'versione.json?'+Date.now()))[window.TVI_P||'telefono']}catch{return fine('Non riesco a controllare. Verifica la connessione')}
  if(!x||x.v<=V)return fine('Hai già l’ultima versione, la '+V+'. Aggiorno canali e guida');if(memo('rotta')===x.v)return fine('La versione '+x.v+' qui non parte: resto sulla '+V);
  toast('Trovata la versione '+x.v+', la scarico…');if(window.TVI_CERCA)TVI_CERCA();for(let n=0;n<60;n++){await wait(1000);const o=memo('ora');if(o&&o.v>=x.v){toast('Fatto. Riapro l’app');await wait(1000);return location.reload()}}fine('Lo scaricamento non è riuscito. Riprova tra poco')}
 function pagListe0(){$('lm').innerHTML=`<div class="li"><button class="lt" data-fonte="it"><b>Canali italiani</b><small id="st">${esc(stTesto)}</small></button><button class="s" id="agg">Aggiorna</button></div><div class="li"><button class="lt" data-fonte="mondo"><b>Canali dal mondo</b><small>${mondoD?quanti1(C.filter(c=>c.m==='mondo').length,'canale gratuito','canali gratuiti')+' da '+new Set(C.filter(c=>c.m==='mondo'&&c.p[0]!=='~').map(c=>c.p)).size+' paesi':mondoE?'Elenco non raggiungibile, riprovo da solo':'Carico l’elenco…'}</small></button></div>`+mie.map(l=>{const g=new Set(C.filter(c=>c.m===l.id&&c.i.a).map(c=>c.i.a)).size,e=mieT[l.id];
@@ -1206,7 +1209,7 @@ let checking=false;
 async function check(){if(checking)return;checking=true;const q=C.filter(c=>{if(c.m)return false;const l=live[c.k];return !l||Date.now()-l.t>3*36e5||l.u!==c.s[0].url});
  const one=async()=>{let c;while(c=q.shift()){let ok=false;for(const s of c.s){try{ok=(await(await fetch('/check?u='+encodeURIComponent(s.url),{cache:'no-store'})).json()).ok}catch{ok=null}if(ok)break}
   if(ok!==null){live[c.k]={ok,t:Date.now(),u:c.s[0].url};mark(c)}}};
- await Promise.all(Array.from({length:6},one));save('live',live);checking=false;draw()}
+ await Promise.all(Array.from({length:PC?3:6},one));save('live',live);checking=false;draw()}
 const dead=c=>live[c.k]?.ok===false;
 function mark(c){document.querySelector('.c[data-k="'+c.k+'"]')?.classList.toggle('off',dead(c))}
 
@@ -1282,9 +1285,10 @@ function leggiRadio(n,t){var r=radioDi(n),k=r[2],d=ita(Date.now()),g=GR7[d.getUT
  for(i=0;i<o.length;i++)if(!o[i].f||i<o.length-1&&o[i].f>o[i+1].s)o[i].f=i<o.length-1?o[i+1].s:gi?o[i].s+108e5:daOra(Y,M,D+1,0,0);
  return o}
 const ufT={};
-async function corregge(L,ogni){let n=0;for(const c of L){const g=c.m?'':group(c),u=c.m==='radio'?radioUrl(c.name):c.m?'':ufficiale(c,g==='Rai',g==='Mediaset');if(!u||Date.now()-(ufT[c.k]||0)<ogni*(g==='Rai'?4:1))continue;ufT[c.k]=Date.now();
- try{const t=await get(u),o=c.m==='radio'?leggiRadio(c.name,t):leggiUff(t);if(o.length){epg[c.k]=innesta(prog(c),o.map(x=>({...x,st:x.e})));n++;if(c===cur){info();if(L.length<2)draw()}}}catch(e){delete ufT[c.k]}}
- if(n&&L.length>1){draw();guide()}}
+async function corregge(L,ogni){const Q=[];for(const c of L){const g=c.m?'':group(c),u=c.m==='radio'?radioUrl(c.name):c.m?'':ufficiale(c,g==='Rai',g==='Mediaset');if(!u||Date.now()-(ufT[c.k]||0)<ogni*(g==='Rai'?4:1))continue;ufT[c.k]=Date.now();Q.push([c,u])}
+ let n=0,ult=Date.now();const una=async()=>{let x;while(x=Q.shift()){const c=x[0],u=x[1];
+  try{const t=await get(u),o=c.m==='radio'?leggiRadio(c.name,t):leggiUff(t);if(o.length){epg[c.k]=innesta(prog(c),o.map(x=>({...x,st:x.e})));n++;if(c===cur)info();if(L.length<2)draw();else if(Date.now()-ult>1200){ult=Date.now();draw()}}}catch(e){delete ufT[c.k]}}};
+ await Promise.all([una(),una(),una()]);if(n&&L.length>1){draw();guide()}}
 const prog=c=>epg[c.k]||epg[c.nk]||[];
 const now=(c,t=Date.now())=>prog(c).find(p=>p.s<=t&&p.f>t);
 
@@ -1352,7 +1356,7 @@ function start(i){stop();spost=false;si=i;okA=okS=okQ=false;tAvvio=Date.now();co
  else if(PC&&!s.dir&&s.t!=='t'&&window.Hls&&Hls.isSupported()){hls=new Hls({fLoader:caricatore(),startLevel:-1,testBandwidth:false,abrEwmaDefaultEstimate:banda||4e6,liveSyncDurationCount:3,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:3,fragLoadingMaxRetry:4});let med=0;
   hls.on(Hls.Events.ERROR,(_,d)=>{if(!d.fatal||id!==run)return;if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&med++<2)hls.recoverMediaError();else bad()});
   hls.on(Hls.Events.MANIFEST_PARSED,()=>{const i=quale(prQ);okQ=true;if(i>=0)hls.loadLevel=i;go()});hls.loadSource('/p?u='+encodeURIComponent(s.url));hls.attachMedia(v)}
- else{v.onerror=bad;v.src=PC?'/p?u='+encodeURIComponent(s.url):s.url;go()}
+ else{v.onerror=bad;v.src=PC&&!(cur.m==='radio'&&/^https/i.test(s.url))?'/p?u='+encodeURIComponent(s.url):s.url;go()}
  info()}
 async function fail(){const c=cur;prQ='auto';if(++tried<c.s.length)return start((si+1)%c.s.length);
  stop();const id=run;say('Cerco un nuovo flusso per '+esc(c.name)+'…');

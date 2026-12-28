@@ -23,7 +23,15 @@ def unisci(d,fuori=()):
         return '<script>'+t+'</script>'
     x=x.replace('@GUIDA@',L(d+'/pako.js')+'\n'+L(d+'/guida-worker.js'))
     return re.sub(r'<script src="([a-z-]+\.js)"></script>',js,x)
+def vecchia(x):
+    """iPhone e iPad con iOS 12-14: stesso programma, scritto in modo che lo capisca Safari 12, senza i sottotitoli automatici"""
+    es=lambda t,l:subprocess.run([os.environ.get('ESBUILD','esbuild'),'--loader='+l,'--target=safari12','--charset=utf8'],input=t,capture_output=True,text=True,check=True).stdout
+    x=re.sub(r'<script id="voce"[^>]*>.*?</script>','',x,flags=re.S).replace('<script src="/hls.js"></script>','')
+    x=re.sub(r'<style>(.*?)</style>',lambda m:'<style>'+es(m[1],'css')+'.gp{overflow:visible}.gp div{overflow:hidden}.gp span{white-space:nowrap}</style>',x,count=1,flags=re.S)
+    return re.sub(r'<script>(.*?)</script>',lambda m:'<script>'+(L(Q+'/telefono/ios12.js') if 'const META' in m[1] else '')+es(m[1],'js').replace('</script','<\\/script')+'</script>',x,flags=re.S)
 def pagina(p,v):
+    if p=='iphone12': return vecchia(pagina('telefono',v))
+    if p=='iphone': p='telefono'
     if p=='telefono': x=L(Q+'/telefono/pagina.html').replace('/*@CARATTERI@*/',L(Q+'/caratteri/titillium.css'))
     elif p=='samsung': x=unisci(Q+'/tv',('hls.js',))
     else:
@@ -34,11 +42,15 @@ def pagina(p,v):
     return x
 def testo(x): return json.dumps(x,ensure_ascii=False).replace('</','<\\/').replace('<!--','<\\u0021--').replace('\u2028','\\u2028').replace('\u2029','\\u2029')
 def guscio(p,v):
-    d=testo(pagina(p,v))
+    d=testo(pagina(p,v)); ios=p.startswith('iphone'); p='telefono' if p=='iphone' else p
     s=L(Q+'/avvio.js').replace('@P@',p).replace('@V@',str(v))
     s=s.replace('@URL@','u' if p=='samsung' else "'/get?u='+encodeURIComponent(u)").replace('@TOGLI@',"if(t.slice(0,3)!=='200')t='';else t=t.slice(3);" if p=='box' else '')
     s=s.replace('@VOCE@',testo(L(Q+'/telefono/voce.js')) if p=='telefono' else "''").replace('@DENTRO@',d)
-    vp={'telefono':'width=device-width,initial-scale=1','samsung':'width=1920, user-scalable=no','box':'width=2048, user-scalable=no'}[p]
+    if ios:
+        # l'app iPhone passa dal suo ponte: fetch, non XMLHttpRequest
+        i=s.index('function get(u,f){'); j=s.index('/* prende la versione nuova',i)
+        s="window.TVI_PC=false;window.TVI_P='"+p+"';\n"+(L(Q+'/telefono/ios12.js') if p=='iphone12' else '')+s[:i]+"function get(u,f){fetch('/get?u='+encodeURIComponent(u)).then(function(r){return r.ok?r.text():''}).then(f,function(){f('')})}\n"+s[j:]
+    vp={'telefono':'width=device-width,initial-scale=1','iphone12':'width=device-width,initial-scale=1','samsung':'width=1920, user-scalable=no','box':'width=2048, user-scalable=no'}[p]
     return '<!DOCTYPE html>\n<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="'+vp+'"><title>TV Italia</title>'+('<script src="$WEBAPIS/webapis/webapis.js"></script>' if p=='samsung' else '')+'</head><body style="background:'+('transparent' if p=='box' else '#000')+'"><script>\n'+s+'</script></body></html>\n'
 if __name__=='__main__':
     A=sys.argv[1:]; X=[a.split('=') for a in A if '=' in a]
