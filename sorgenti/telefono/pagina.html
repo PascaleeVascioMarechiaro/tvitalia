@@ -1231,7 +1231,29 @@ async function loadEpg(){if(epgBusy||!C.length)return;epgBusy=true;const want=ne
  for(const u of EPG){try{const o=await readEpg(await get(u),want);got++;
    for(const k in o){if(!m[k])m[k]=o[k];else{const l=m[k][m[k].length-1].f;m[k]=m[k].concat(o[k].filter(p=>p.s>=l-6e4))}}
    epg={...epg,...m};draw();info();guide()}catch(e){console.warn('guida',u,e)}}
- if(got)epgT=Date.now();epgBusy=false}
+ epgBusy=false;if(got){epgT=Date.now();for(const k in ufT)delete ufT[k];corregge(C.filter(c=>c===cur).concat(C),6e5)}}
+/* ora italiana, per leggere gli orari della Rai */
+function legale(a,m){const d=new Date(Date.UTC(a,m,31,1));return d.getTime()-d.getUTCDay()*864e5}
+function ita(t){const a=new Date(t).getUTCFullYear();return new Date(t+(t>=legale(a,2)&&t<legale(a,9)?72e5:36e5))}
+function daOra(a,m,g,o,n){var x=Date.UTC(a,m,g,o,n)-36e5;return ita(x).getUTCHours()===o?x:x-36e5}
+/* ---- correzioni ufficiali: le guide generali riportano il palinsesto previsto. Mediaset dice che cosa va in onda davvero adesso e dopo, la Rai il palinsesto aggiornato di oggi ---- */
+const MS=[[/^canale 5/i,'C5'],[/^italia 1/i,'I1'],[/^rete 4/i,'R4'],[/^(mediaset )?20( |$)/i,'LB'],[/^la ?5/i,'KA'],[/^(mediaset )?italia 2/i,'I2'],[/^iris/i,'KI'],[/extra/i,'KQ'],[/^cartoonito/i,'LA'],[/^(mediaset )?27( |$)|twentyseven/i,'TS'],[/^top ?crime/i,'LT'],[/^focus/i,'FU'],[/^tgcom/i,'KF'],[/^cine ?34/i,'B6'],[/^boing( |$)/i,'KB']];
+function ufficiale(c,rai,mds){var i,m,d;if(mds)for(i=0;i<MS.length;i++)if(MS[i][0].test(c.name))return'https://static3.mediasetplay.mediaset.it/apigw/nownext/'+MS[i][1]+'.json';
+ if(rai&&(m=/^rai (1|2|3|4|5|movie|premium|news ?24|sport|storia)( |\+|$)/i.exec(c.name))){d=ita(Date.now());return'https://www.raiplay.it/palinsesto/app/rai-'+m[1].toLowerCase().replace(/news ?24/,'news-24')+'/'+('0'+d.getUTCDate()).slice(-2)+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+d.getUTCFullYear()+'.json'}return''}
+function leggiUff(t){var d=JSON.parse(t),o=[],i,l,x,h,z,r=d.response,E=d.events||[];
+ if(r)for(i=0;i<2;i++){l=r[i?'nextListing':'currentListing'];if(l&&l.startTime&&l.endTime>l.startTime&&!(i&&o[0]&&l.startTime<o[0].f-6e4))o.push({s:l.startTime,f:l.endTime,t:String(l['mediasetlisting$epgTitle']||(l.program||{}).title||'Programma').replace(/ - prima ?tv$/i,''),d:String(l.description||'').slice(0,230),e:'',c:''})}
+ for(i=0;i<E.length;i++){l=E[i];x=String(l.date).split('/');h=String(l.hour).split(':');z=String(l.duration).split(':');if(x.length!==3||h.length<2||z.length!==3)continue;h=daOra(+x[2],x[1]-1,+x[0],+h[0],+h[1]);if(o.length&&h<=o[o.length-1].s)continue;
+  o.push({s:h,f:h+(z[0]*3600+z[1]*60+ +z[2])*1000,t:String(l.name||'Programma').replace(/ - Puntata del .*$/,'').replace(/\s+/g,' '),d:String(l.description||'').slice(0,230),e:String(l.episode_title||'').replace(/^Puntata del .*$/,'').slice(0,70),c:''})}
+ for(i=0;i<o.length-1;i++)if(o[i].f>o[i+1].s||o[i+1].s-o[i].f<9e5)o[i].f=o[i+1].s;return o}
+/* mette i programmi ufficiali al posto di quelli previsti nelle stesse ore */
+function innesta(p,o){if(!o.length)return p;var a=o[0].s,b=o[o.length-1].f,r=[],i,j,x,n=function(s){return s.toLowerCase().replace(/[^a-z0-9]/g,'')},copia=function(x,s,f){return{s:s,f:f,t:x.t,st:x.st,d:x.d,e:x.e,c:x.c,im:x.im,ep:x.ep,y:x.y}};
+ for(i=0;i<p.length;i++){x=p[i];if(x.f<=a||x.s>=b)r.push(x);else{if(x.s<a-3e5)r.push(copia(x,x.s,a));if(x.f>b+3e5&&n(x.t)!==n(o[o.length-1].t))r.push(copia(x,b,x.f))}}
+ for(j=0;j<o.length;j++){for(i=0;i<p.length;i++)if(p[i].f>o[j].s&&p[i].s<o[j].f&&n(p[i].t)===n(o[j].t)){x=copia(p[i],o[j].s,o[j].f);if(!x.d)x.d=o[j].d;o[j]=x;break}r.push(o[j])}
+ return r.sort(function(x,y){return x.s-y.s})}
+const ufT={};
+async function corregge(L,ogni){let n=0;for(const c of L){const g=c.m?'':group(c),u=c.m?'':ufficiale(c,g==='Rai',g==='Mediaset');if(!u||Date.now()-(ufT[c.k]||0)<ogni*(g==='Rai'?4:1))continue;ufT[c.k]=Date.now();
+ try{const o=leggiUff(await get(u));if(o.length){epg[c.k]=innesta(prog(c),o.map(x=>({...x,st:x.e})));n++;if(c===cur){info();if(L.length<2)draw()}}}catch(e){delete ufT[c.k]}}
+ if(n&&L.length>1){draw();guide()}}
 const prog=c=>epg[c.k]||epg[c.nk]||[];
 const now=(c,t=Date.now())=>prog(c).find(p=>p.s<=t&&p.f>t);
 
@@ -1283,7 +1305,7 @@ let ts=null,hls=null,tm=0,tried=0,run=0,retry=0;
 const say=h=>{$('msg').hidden=!h;$('msg').innerHTML=h||''};
 function stop(){run++;$('rad').hidden=true;autoOff();clearTimeout(tm);clearTimeout(retry);if(hls){if(hls.bandwidthEstimate>3e5)banda=Math.min(hls.bandwidthEstimate,2e7);hls.destroy();hls=null}if(ts){try{ts.destroy()}catch(e){}ts=null}v.onerror=v.onplaying=null;v.removeAttribute('src');v.load()}
 function play(k){const c=C.find(x=>x.k===k);if(!c)return;cur=c;prQ='auto';save('last',k);main.classList.remove('vuoto');tried=0;
- document.querySelectorAll('.c').forEach(e=>e.classList.toggle('on',e.dataset.k===k));info();start(0)}
+ document.querySelectorAll('.c').forEach(e=>e.classList.toggle('on',e.dataset.k===k));info();start(0);corregge([c],18e4)}
 function start(i){stop();spost=false;si=i;okA=okS=okQ=false;tAvvio=Date.now();contaF();if(cur.s[i]&&!tvOn)leggiTracce(run,cur.s[i]);const id=run,s=cur.s[i];if(!s)return;if(tvOn){allaTv();info();return}say((cur.num?`<span class="zn">${cur.num}</span>`:'')+`<span class="zt">${esc(cur.name)}</span><span class="zb"><u></u></span>`);
  let ended=false;const bad=()=>{if(id!==run||ended)return;ended=true;fail()};
  tm=setTimeout(bad,18000);
@@ -1392,7 +1414,7 @@ function contaVecchio(){if(v.requestVideoFrameCallback||v.paused)return;const q=
 let ctlB='';
 function ctl(){if(!cur)return;contaVecchio();preferenze();const H=v.videoHeight,W=v.videoWidth,on=$('msg').hidden,a=tracceA(),s=tracceS(),A=a.find(t=>t.on),S=s.find(t=>t.on),l=hls&&hls.levels&&hls.levels[hls.currentLevel];
  const s_=stato0(H,W,on,a,s,A,S,l);tuo=s_;mandaStato();const x=stato(),B=(k,i,t,c,l)=>`<button data-tr="${k}" class="${c}" aria-label="${l}: ${esc(t)}">${ic(i)}<b>${esc(t)}</b></button>`;
- mis=x.m;const b=B('q','qual',x.q,x.qx?'att':'','Qualità')+B('a','audio',x.a,x.al>1?'':'uno','Audio')+B('s','sub',x.s,x.sx?'att':x.sl?'':'uno','Sottotitoli');
+ mis=x.m;const b=B('q','qual',x.q,x.qx?'att':'','Qualità')+(x.al>1?B('a','audio',x.a,'','Audio'):'')+(x.sl||x.sx?B('s','sub',x.s,x.sx?'att':'','Sottotitoli'):'');
  if(b!==ctlB){ctlB=b;$('ctl').innerHTML=b;if($('cin').classList.contains('vis'))comandi()}}
 let mis='',tuo=null;
 function stato0(H,W,on,a,s,A,S,l){const O=on&&H,T=tracceQ(),y=T.find(t=>t.on),n=L=>L.map(t=>({n:t.n,on:!!t.on}));
