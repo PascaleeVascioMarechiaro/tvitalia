@@ -1148,7 +1148,7 @@ const mondoCanali=()=>{const m=new Map();(mondoD||[]).forEach(x=>{const k='w'+co
  const g=c=>c.s[0].geo?1:0;return[...m.values()].sort((a,b)=>a.p===b.p?g(a)-g(b):a.p<b.p?-1:1)};
 async function scaricaMondo(){try{const D=leggiMondo(await get(MONDO));if(D.length<100)throw Error('elenco vuoto');mondoT=Date.now();mondoE='';save('mondoT',mondoT);const t=JSON.stringify(D);if(t!==mondoV){mondoV=t;mondoD=D;save('mondo',D);rifai()}}catch(e){mondoE=String(e.message||e)}if(document.body.classList.contains('liste'))pagListe()}
 /* radio: solo ascolto, l'elenco sta in radio.json */
-const RA=(/*@RADIO@*/[]).map(r=>({k:'r'+r[0].toLowerCase().replace(/[^a-z0-9]/g,''),nk:'',name:r[0],num:0,logo:'',i:{a:''},m:'radio',s:r.slice(1).map(u=>({url:u,src:'emittente',dir:!/m3u8/i.test(u)}))}));
+const RA=(/*@RADIO@*/[]).map(r=>({k:'r'+r[0].toLowerCase().replace(/[^a-z0-9]/g,''),nk:/^rtl 102|^radiofreccia$/i.test(r[0])?key(r[0]):'',name:r[0],num:0,logo:'',i:{a:''},m:'radio',s:r.slice(1).map(u=>({url:u,src:'emittente',dir:!/m3u8/i.test(u)}))}));
 const mieCanali=()=>{const o=[];mie.forEach(l=>{const c=canaliDi(l);l.q=c.length;c.forEach(x=>o.push(x))});return o};
 function rifai(){if(raw)apply()}
 let mieOra=0;async function scaricaMie(){mieOra=Date.now();let ch=false;for(const l of mie.slice()){try{const t=await prendiMia(l.u);if(!eLista(t))throw Error('non è una lista m3u');mieT[l.id]='';mieA[l.id]=Date.now();if(t!==testoMio[l.id]){testoMio[l.id]=t;if(t.length<2e6)save('mia.'+l.id,t);ch=true}}catch(e){mieT[l.id]=String(e.message||e)}}if(ch)rifai();if(document.body.classList.contains('liste'))pagListe()}
@@ -1165,7 +1165,7 @@ function pagListe0(){$('lm').innerHTML=`<div class="li"><button class="lt" data-
 function menuLista(id){const l=mie.find(x=>x.id===id);if(!l)return;$('d').innerHTML=`<h2>${esc(l.n)}</h2><p class="sub" style="overflow-wrap:anywhere;font-size:14px">${esc(l.u)}</p><form id="fn"><input id="nn" type="text" maxlength="30" value="${esc(l.n)}" aria-label="Nome della lista" autocomplete="off"></form><button class="tr" data-lnome="${id}">Salva il nome</button><button class="tr" data-lagg="${id}">Aggiorna adesso</button><button class="tr via" data-via="${id}">Elimina la lista</button>`;
  apri();$('nn').blur();$('fn').onsubmit=e=>{e.preventDefault();rinomina(id)}}
 function rinomina(id){const l=mie.find(x=>x.id===id),n=$('nn').value.trim();if(l&&n){l.n=n;save('mie',mie);rifai();chips();pagListe()}$('d').close()}
-function apriFonte(id){fonte=id;save('fonte',id);filt=id==='mondo'?load('paese','Tutti'):'Tutti';if(id==='mondo'&&!mondoD)scaricaMondo();quanti=600;$('q').value='';document.body.classList.remove('trova');$('lente').innerHTML=ic('cerca');vai('canali');chips();draw();$('ch').scrollTop=0;const b=document.querySelector('#fonti [aria-pressed=true]');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'});if(id==='mondo'&&filt==='Tutti'&&mondoD)apriGruppi()}
+function apriFonte(id){fonte=id;save('fonte',id);filt=id==='mondo'?load('paese','Tutti'):'Tutti';if(id==='radio')corregge(RA.filter(c=>/^rai /i.test(c.name)),6e5);if(id==='mondo'&&!mondoD)scaricaMondo();quanti=600;$('q').value='';document.body.classList.remove('trova');$('lente').innerHTML=ic('cerca');vai('canali');chips();draw();$('ch').scrollTop=0;const b=document.querySelector('#fonti [aria-pressed=true]');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'});if(id==='mondo'&&filt==='Tutti'&&mondoD)apriGruppi()}
 async function aggiungi(){const F=(x,no)=>{$('fe').textContent=x;$('fe').classList.toggle('no',!!no)},no=x=>F(x,true);let u=$('fu').value.trim();const m=/https?:\/\/[^\s"'<>]+/i.exec(u);if(m)u=m[0];if(!u)return no('Incolla prima il link.');if(!/^[a-z]+:\/\//i.test(u))u='http://'+u;
  if(!/^https?:\/\/[^\/\s]+\.?[^\/\s]*/i.test(u)||/\s/.test(u))return no('Il link deve iniziare con http:// o https://');const gia=mie.find(l=>l.u===u);if(gia){$('fu').value='';F('');toast('Questa lista c’è già');return apriFonte(gia.id)}
  $('fu').blur();$('fb').disabled=true;F('Leggo la lista…');
@@ -1250,9 +1250,40 @@ function innesta(p,o){if(!o.length)return p;var a=o[0].s,b=o[o.length-1].f,r=[],
  for(i=0;i<p.length;i++){x=p[i];if(x.f<=a||x.s>=b)r.push(x);else{if(x.s<a-3e5)r.push(copia(x,x.s,a));if(x.f>b+3e5&&n(x.t)!==n(o[o.length-1].t))r.push(copia(x,b,x.f))}}
  for(j=0;j<o.length;j++){for(i=0;i<p.length;i++)if(p[i].f>o[j].s&&p[i].s<o[j].f&&n(p[i].t)===n(o[j].t)){x=copia(p[i],o[j].s,o[j].f);if(!x.d)x.d=o[j].d;o[j]=x;break}r.push(o[j])}
  return r.sort(function(x,y){return x.s-y.s})}
+/* ---- radio: il palinsesto lo prende dalla Rai o dal sito dell'emittente, solo quando serve ---- */
+const RP=[[/^radio 105/i,'https://www.105.net/palinsesto/','m'],[/^virgin/i,'https://www.virginradio.it/palinsesto/','m'],[/^radio monte/i,'https://www.radiomontecarlo.net/palinsesto/','m'],[/^r101/i,'https://www.r101.it/palinsesto/','m'],
+ [/^radio subasio/i,'https://www.radiosubasio.it/palinsesto/','s'],[/^rds/i,'https://www.rds.it/palinsesto','d'],[/^radio deejay/i,'https://www.deejay.it/palinsesto/','g'],[/^radio capital/i,'https://www.capital.it/palinsesto/','g'],[/^m2o/i,'https://www.m2o.it/palinsesto/','w'],
+ [/^rai radio 1$/i,'rai-radio-1','r'],[/^rai radio 2$/i,'rai-radio-2','r'],[/^rai radio 3$/i,'rai-radio-3','r'],[/^rai isoradio/i,'rai-isoradio','r'],[/^rai radio 3 classica/i,'rai-radio-3-classica','r'],[/^rai tutta italiana/i,'rai-radio-tutta-italiana','r']],
+ GR7=['domenica','luned','marted','mercoled','gioved','venerd','sabato'];
+function due(n){return('0'+n).slice(-2)}
+function radioDi(n){for(var i=0;i<RP.length;i++)if(RP[i][0].test(n))return RP[i];return null}
+function radioUrl(n){var r=radioDi(n),d=ita(Date.now()),g=GR7[d.getUTCDay()];if(!r)return'';if(r[2]==='r')return'https://www.raiplaysound.it/palinsesto/app/'+r[1]+'/'+due(d.getUTCDate())+'-'+due(d.getUTCMonth()+1)+'-'+d.getUTCFullYear()+'.json';return r[2]==='g'?r[1]+g+(/d$/.test(g)?'i':'')+'/':r[1]}
+function pulisci(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&#(\d+);/g,function(m,n){return String.fromCharCode(+n)}).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').replace(/&[lr]squo;|&apos;/g,'\u2019').replace(/&[a-z]+;/g,' ').replace(/\s+/g,' ').replace(/^ | $/g,'')}
+function garbo(s){return s.length>5&&s===s.toUpperCase()?s.charAt(0)+s.slice(1).toLowerCase():s}
+function leggiRadio(n,t){var r=radioDi(n),k=r[2],d=ita(Date.now()),g=GR7[d.getUTCDay()],o=[],i,j,p,x,m,a,b,h,gi=0,pr=-1,tit,chi,Y=d.getUTCFullYear(),M=d.getUTCMonth(),D=d.getUTCDate();
+ if(k==='r'){o=leggiUff(t);for(i=0;i<o.length;i++)o[i].t=garbo(o[i].t.split(' | ')[0]).slice(0,60);return o}
+ function tra(da,a2){var i=t.indexOf(da),j;if(i<0)return'';j=t.indexOf(a2,i+da.length);return t.slice(i,j<0?t.length:j)}
+ function dentro(s,re){var m=re.exec(s);return m?pulisci(m[1]):''}
+ if(k==='m')p=tra('id="content-'+g,'id="content-').split(/<span[^>]*>\s*(?=\d\d?:\d\d\s*-)/);
+ else if(k==='s')p=tra('doz-tab-item title="'+g.charAt(0).toUpperCase()+g.slice(1),'doz-tab-item title="').split(/<span[^>]*>\s*(?=\d\d?:\d\d\s*-)/);
+ else if(k==='w')p=tra('<div class="dow_'+(d.getUTCDay()||7)+'">','<div class="dow_').split(/class="kicker">\s*/);
+ else if(k==='g')p=t.split(/class="start-hour">\s*/);
+ else{p=t.split('palisesto-programma flex');x='data-'+Y+'-'+due(M+1)+'-'+due(D);for(i=1,j=[''];i<p.length;i++)if(p[i].slice(0,80).indexOf(x)>=0)j.push(p[i].replace(/^[\s\S]*?<span>\s*(?=\d\d?:\d\d)/,''));p=j}
+ /* m2o elenca le ore alla rinfusa: prima il giorno, poi la notte che segue */
+ if(k==='w'){for(i=1,j=[];i<p.length;i++){m=/^(\d\d?):(\d\d)/.exec(p[i]);if(!m)continue;h=+m[1]*60+ +m[2];if(h<360)h+=1440;for(a=0;a<j.length;a++)if(j[a].h===h)break;if(a===j.length)j.push({h:h,x:p[i]})}j.sort(function(a,b){return a.h-b.h});p=[''];for(i=0;i<j.length;i++)p.push(j[i].x)}
+ for(i=1;i<p.length;i++){m=/^(\d\d?):(\d\d)(?:\s*-\s*(\d\d?):(\d\d))?/.exec(p[i]);if(!m)continue;x=p[i].slice(m[0].length);
+  if(k==='w'){tit=pulisci(x.split('</article>')[0].replace(/^\s*<\/span>/,''));chi=''}
+  else if(k==='s'){tit=dentro(x,/class="title">([\s\S]*?)<\//);chi=''}
+  else if(k==='d'){tit=dentro(x,/titolo-programma[^>]*>([\s\S]*?)<\//);chi=dentro(x,/conduttori-programma[^>]*>([\s\S]*?)<\/div>/)}
+  else{tit=dentro(x,/<h3[^>]*>([\s\S]*?)<\/h3>/);chi=dentro(x,k==='g'?/<h4[^>]*>([\s\S]*?)<\/h4>/:/<p(?![^>]*sottotitolo)[^>]*>([\s\S]*?)<\/p>/)}
+  if(!tit){tit=chi;chi=''}if(!tit)continue;tit=garbo(tit);if(chi&&(chi===tit||tit.indexOf(chi)>=0||/partecipa|vocale|whatsapp/i.test(chi)))chi='';
+  h=+m[1]*60+ +m[2];if(h<pr)gi++;pr=h;a=daOra(Y,M,D+gi,+m[1],+m[2]);b=0;if(m[3]){j=+m[3]*60+ +m[4];b=daOra(Y,M,D+gi+(j<=h?1:0),+m[3],+m[4]);if(j===1439)b+=6e4}
+  if(o.length&&a<=o[o.length-1].s)continue;o.push({s:a,f:b,t:tit.slice(0,70),d:chi?'Con '+chi:'',e:'',c:''})}
+ for(i=0;i<o.length;i++)if(!o[i].f||i<o.length-1&&o[i].f>o[i+1].s)o[i].f=i<o.length-1?o[i+1].s:gi?o[i].s+108e5:daOra(Y,M,D+1,0,0);
+ return o}
 const ufT={};
-async function corregge(L,ogni){let n=0;for(const c of L){const g=c.m?'':group(c),u=c.m?'':ufficiale(c,g==='Rai',g==='Mediaset');if(!u||Date.now()-(ufT[c.k]||0)<ogni*(g==='Rai'?4:1))continue;ufT[c.k]=Date.now();
- try{const o=leggiUff(await get(u));if(o.length){epg[c.k]=innesta(prog(c),o.map(x=>({...x,st:x.e})));n++;if(c===cur){info();if(L.length<2)draw()}}}catch(e){delete ufT[c.k]}}
+async function corregge(L,ogni){let n=0;for(const c of L){const g=c.m?'':group(c),u=c.m==='radio'?radioUrl(c.name):c.m?'':ufficiale(c,g==='Rai',g==='Mediaset');if(!u||Date.now()-(ufT[c.k]||0)<ogni*(g==='Rai'?4:1))continue;ufT[c.k]=Date.now();
+ try{const t=await get(u),o=c.m==='radio'?leggiRadio(c.name,t):leggiUff(t);if(o.length){epg[c.k]=innesta(prog(c),o.map(x=>({...x,st:x.e})));n++;if(c===cur){info();if(L.length<2)draw()}}}catch(e){delete ufT[c.k]}}
  if(n&&L.length>1){draw();guide()}}
 const prog=c=>epg[c.k]||epg[c.nk]||[];
 const now=(c,t=Date.now())=>prog(c).find(p=>p.s<=t&&p.f>t);

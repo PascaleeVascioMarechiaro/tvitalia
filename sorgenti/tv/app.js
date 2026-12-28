@@ -47,7 +47,7 @@ function build(a,b){var m={},by={},o=[],i;
  for(i=0;i<o.length;i++)o[i].g=gruppo(o[i]);
  return o.sort(function(p,q){return(naz(q)?1:0)-(naz(p)?1:0)||(p.num||9999)-(q.num||9999)||(p.name.toLowerCase()<q.name.toLowerCase()?-1:1)})}
 /* radio: solo ascolto, in fondo alle categorie; l'elenco sta in radio.json */
-var RA=(function(r){var o=[],i;for(i=0;i<r.length;i++)o.push({k:'r'+r[i][0].toLowerCase().replace(/[^a-z0-9]/g,''),nk:'',name:r[i][0],num:0,g:'Radio',c:'',r:1,s:r[i].slice(1).map(function(u){return{url:u}})});return o})(/*@RADIO@*/[]);
+var RA=(function(r){var o=[],i;for(i=0;i<r.length;i++)o.push({k:'r'+r[i][0].toLowerCase().replace(/[^a-z0-9]/g,''),nk:/^rtl 102|^radiofreccia$/i.test(r[i][0])?key(r[i][0]):'',name:r[i][0],num:0,g:'Radio',c:'',r:1,s:r[i].slice(1).map(function(u){return{url:u}})});return o})(/*@RADIO@*/[]);
 function trova(k){var i;for(i=0;i<RA.length;i++)if(RA[i].k===k)return RA[i];for(i=0;i<C.length;i++)if(C[i].k===k)return C[i];for(i=0;i<W.length;i++)if(W[i].k===k)return W[i];return null}
 function applica(){C=build(parse(raw[0]),parse(raw[1]));if(cur)cur=trova(cur.k)||cur;if(aperto==='pan')disegna()}
 var listeT=0;function aggiorna(cb){listeT=Date.now();var n=2,t=[raw[0],raw[1]];function f(i){return function(e,x){if(!e&&x.indexOf('#EXTINF')>=0)t[i]=x;
@@ -129,11 +129,47 @@ function innesta(p,o){if(!o.length)return p;var a=o[0].s,b=o[o.length-1].f,r=[],
  for(i=0;i<p.length;i++){x=p[i];if(x.f<=a||x.s>=b)r.push(x);else{if(x.s<a-3e5)r.push(copia(x,x.s,a));if(x.f>b+3e5&&n(x.t)!==n(o[o.length-1].t))r.push(copia(x,b,x.f))}}
  for(j=0;j<o.length;j++){for(i=0;i<p.length;i++)if(p[i].f>o[j].s&&p[i].s<o[j].f&&n(p[i].t)===n(o[j].t)){x=copia(p[i],o[j].s,o[j].f);if(!x.d)x.d=o[j].d;o[j]=x;break}r.push(o[j])}
  return r.sort(function(x,y){return x.s-y.s})}
-var ufT={},ufQ=[],ufOn=false;
+/* ---- radio: il palinsesto lo prende dalla Rai o dal sito dell'emittente, solo quando serve ---- */
+var RP=[[/^radio 105/i,'https://www.105.net/palinsesto/','m'],[/^virgin/i,'https://www.virginradio.it/palinsesto/','m'],[/^radio monte/i,'https://www.radiomontecarlo.net/palinsesto/','m'],[/^r101/i,'https://www.r101.it/palinsesto/','m'],
+ [/^radio subasio/i,'https://www.radiosubasio.it/palinsesto/','s'],[/^rds/i,'https://www.rds.it/palinsesto','d'],[/^radio deejay/i,'https://www.deejay.it/palinsesto/','g'],[/^radio capital/i,'https://www.capital.it/palinsesto/','g'],[/^m2o/i,'https://www.m2o.it/palinsesto/','w'],
+ [/^rai radio 1$/i,'rai-radio-1','r'],[/^rai radio 2$/i,'rai-radio-2','r'],[/^rai radio 3$/i,'rai-radio-3','r'],[/^rai isoradio/i,'rai-isoradio','r'],[/^rai radio 3 classica/i,'rai-radio-3-classica','r'],[/^rai tutta italiana/i,'rai-radio-tutta-italiana','r']],
+ GR7=['domenica','luned','marted','mercoled','gioved','venerd','sabato'];
+function due(n){return('0'+n).slice(-2)}
+function radioDi(n){for(var i=0;i<RP.length;i++)if(RP[i][0].test(n))return RP[i];return null}
+function radioUrl(n){var r=radioDi(n),d=ita(Date.now()),g=GR7[d.getUTCDay()];if(!r)return'';if(r[2]==='r')return'https://www.raiplaysound.it/palinsesto/app/'+r[1]+'/'+due(d.getUTCDate())+'-'+due(d.getUTCMonth()+1)+'-'+d.getUTCFullYear()+'.json';return r[2]==='g'?r[1]+g+(/d$/.test(g)?'i':'')+'/':r[1]}
+function pulisci(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&#(\d+);/g,function(m,n){return String.fromCharCode(+n)}).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').replace(/&[lr]squo;|&apos;/g,'\u2019').replace(/&[a-z]+;/g,' ').replace(/\s+/g,' ').replace(/^ | $/g,'')}
+function garbo(s){return s.length>5&&s===s.toUpperCase()?s.charAt(0)+s.slice(1).toLowerCase():s}
+function leggiRadio(n,t){var r=radioDi(n),k=r[2],d=ita(Date.now()),g=GR7[d.getUTCDay()],o=[],i,j,p,x,m,a,b,h,gi=0,pr=-1,tit,chi,Y=d.getUTCFullYear(),M=d.getUTCMonth(),D=d.getUTCDate();
+ if(k==='r'){o=leggiUff(t);for(i=0;i<o.length;i++)o[i].t=garbo(o[i].t.split(' | ')[0]).slice(0,60);return o}
+ function tra(da,a2){var i=t.indexOf(da),j;if(i<0)return'';j=t.indexOf(a2,i+da.length);return t.slice(i,j<0?t.length:j)}
+ function dentro(s,re){var m=re.exec(s);return m?pulisci(m[1]):''}
+ if(k==='m')p=tra('id="content-'+g,'id="content-').split(/<span[^>]*>\s*(?=\d\d?:\d\d\s*-)/);
+ else if(k==='s')p=tra('doz-tab-item title="'+g.charAt(0).toUpperCase()+g.slice(1),'doz-tab-item title="').split(/<span[^>]*>\s*(?=\d\d?:\d\d\s*-)/);
+ else if(k==='w')p=tra('<div class="dow_'+(d.getUTCDay()||7)+'">','<div class="dow_').split(/class="kicker">\s*/);
+ else if(k==='g')p=t.split(/class="start-hour">\s*/);
+ else{p=t.split('palisesto-programma flex');x='data-'+Y+'-'+due(M+1)+'-'+due(D);for(i=1,j=[''];i<p.length;i++)if(p[i].slice(0,80).indexOf(x)>=0)j.push(p[i].replace(/^[\s\S]*?<span>\s*(?=\d\d?:\d\d)/,''));p=j}
+ /* m2o elenca le ore alla rinfusa: prima il giorno, poi la notte che segue */
+ if(k==='w'){for(i=1,j=[];i<p.length;i++){m=/^(\d\d?):(\d\d)/.exec(p[i]);if(!m)continue;h=+m[1]*60+ +m[2];if(h<360)h+=1440;for(a=0;a<j.length;a++)if(j[a].h===h)break;if(a===j.length)j.push({h:h,x:p[i]})}j.sort(function(a,b){return a.h-b.h});p=[''];for(i=0;i<j.length;i++)p.push(j[i].x)}
+ for(i=1;i<p.length;i++){m=/^(\d\d?):(\d\d)(?:\s*-\s*(\d\d?):(\d\d))?/.exec(p[i]);if(!m)continue;x=p[i].slice(m[0].length);
+  if(k==='w'){tit=pulisci(x.split('</article>')[0].replace(/^\s*<\/span>/,''));chi=''}
+  else if(k==='s'){tit=dentro(x,/class="title">([\s\S]*?)<\//);chi=''}
+  else if(k==='d'){tit=dentro(x,/titolo-programma[^>]*>([\s\S]*?)<\//);chi=dentro(x,/conduttori-programma[^>]*>([\s\S]*?)<\/div>/)}
+  else{tit=dentro(x,/<h3[^>]*>([\s\S]*?)<\/h3>/);chi=dentro(x,k==='g'?/<h4[^>]*>([\s\S]*?)<\/h4>/:/<p(?![^>]*sottotitolo)[^>]*>([\s\S]*?)<\/p>/)}
+  if(!tit){tit=chi;chi=''}if(!tit)continue;tit=garbo(tit);if(chi&&(chi===tit||tit.indexOf(chi)>=0||/partecipa|vocale|whatsapp/i.test(chi)))chi='';
+  h=+m[1]*60+ +m[2];if(h<pr)gi++;pr=h;a=daOra(Y,M,D+gi,+m[1],+m[2]);b=0;if(m[3]){j=+m[3]*60+ +m[4];b=daOra(Y,M,D+gi+(j<=h?1:0),+m[3],+m[4]);if(j===1439)b+=6e4}
+  if(o.length&&a<=o[o.length-1].s)continue;o.push({s:a,f:b,t:tit.slice(0,70),d:chi?'Con '+chi:'',e:'',c:''})}
+ for(i=0;i<o.length;i++)if(!o[i].f||i<o.length-1&&o[i].f>o[i+1].s)o[i].f=i<o.length-1?o[i+1].s:gi?o[i].s+108e5:daOra(Y,M,D+1,0,0);
+ return o}
+var ufT={},ufQ=[],ufOn=false,ufD=0;
+function ufIndir(c){return c.r?radioUrl(c.name):c.p||c.paese?'':ufficiale(c,c.g==='Rai',c.g==='Mediaset')}
+/* sotto il nome della radio, il programma in onda */
+function radioOra(){if(!cur||!cur.r)return;var i=ora(cur),p=prog(cur)[i];$('rap').innerHTML=p?esc(p.t)+'<br><span>'+(p.d&&p.d.length<70?esc(p.d)+', ':'')+'fino alle '+hm(p.f)+'</span>':''}
+setInterval(function(){if(!cur||!cur.r||!motore)return;radioOra();if(ora(cur)<0&&prog(cur).length)corregge([cur],3e5)},3e4);
 /* una richiesta alla volta: il canale acceso quando si apre la barra, gli altri solo se si apre l'elenco o la guida */
-function corregge(L,ogni){var i,c,q=Date.now();for(i=0;i<L.length;i++){c=L[i];if(c.p||c.r||c.paese||!ufficiale(c,c.g==='Rai',c.g==='Mediaset')||q-(ufT[c.k]||0)<ogni*(c.g==='Rai'?4:1))continue;ufT[c.k]=q;ufQ.push(c)}
+function corregge(L,ogni){var i,c,q=Date.now(),U=[];for(i=0;i<L.length;i++){c=L[i];if(!ufIndir(c)||q-(ufT[c.k]||0)<ogni*(c.g==='Rai'?4:1))continue;ufT[c.k]=q;if(L.length===1||c.r)U.push(c);else ufQ.push(c)}
+ ufQ=U.concat(ufQ);
  if(ufOn||!ufQ.length)return;ufOn=true;(function una(){var c=ufQ.shift();if(!c){ufOn=false;if(aperto==='pan')disegna();if(aperto==='guida'&&prog(GC[gv.r]).length)disGuida();return}
-  get(ufficiale(c,c.g==='Rai',c.g==='Mediaset'),9000,function(e,t){var o;if(!e)try{o=leggiUff(t);if(o.length)epg[c.k]=innesta(prog(c),o)}catch(x){nota('guida '+c.name+': '+x)}else delete ufT[c.k];if(c===cur&&aperto==='bar')barra();setTimeout(una,120)})})()}
+  get(ufIndir(c),c.r?15000:9000,function(e,t){var o;if(!e)try{o=c.r?leggiRadio(c.name,t):leggiUff(t);if(o.length)epg[c.k]=innesta(prog(c),o)}catch(x){nota('guida '+c.name+': '+x)}else delete ufT[c.k];if(c===cur&&aperto==='bar')barra();if(c===cur)radioOra();if(aperto==='pan'&&Date.now()-ufD>900){ufD=Date.now();disegna()}setTimeout(una,120)})})()}
 /* la prima fonte ha i giorni vicini, la seconda allunga fino a una settimana */
 function unisci(a,b){if(!a||!a.length)return b;var z=a[a.length-1].f,o=a.slice(),i;for(i=0;i<b.length;i++)if(b[i].s>=z-6e4)o.push(b[i]);z=Date.now()-6*36e5;while(o.length&&o[0].f<z)o.shift();return o}
 
@@ -151,7 +187,7 @@ function avvia(i){ferma();si=i;rec=0;var id=run,u=cur.s[i].url;dire('Collego '+e
   var m=/<url[^>]*type="content"[^>]*>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/.exec(t||'');apri(id,m?m[1].replace(/&amp;/g,'&'):u)});
  else apri(id,u)}
 var diretto=false;
-function parte(id){if(id!==run||!motore)return;clearTimeout(tm);if(cur.r){$('ran').innerHTML=esc(cur.name);show('radio',1)}tentati=0;ultimo=Date.now();dire('');if(dead[cur.k]){delete dead[cur.k];save('dead',dead)}}
+function parte(id){if(id!==run||!motore)return;clearTimeout(tm);if(cur.r){$('ran').innerHTML=esc(cur.name);radioOra();show('radio',1)}tentati=0;ultimo=Date.now();dire('');if(dead[cur.k]){delete dead[cur.k];save('dead',dead)}}
 function apri(id,u){var finito=false;function male(p){if(finito||id!==run)return;finito=true;nota('fallito: '+p);fallito()}
  var neg=0,partito=false;motivo='';motore='hls';tm=setTimeout(function(){male('tempo')},22000);
  /* questa TV non segnala sempre "playing": guardo se il tempo del video avanza davvero */
@@ -351,12 +387,13 @@ function qualita(){var o=[],l=null,f=0;try{if(motore&&h){l=h.levels&&h.levels[h.
  $('qual').innerHTML=o.join(', ')}
 setInterval(function(){if(aperto==='bar')qualita()},700);
 function barra(){qualita();var t=Date.now()-ritardo()*1000,p=prog(cur),i=ora(cur,t);$('bar').className=cur.num?'n'+String(cur.num).length:'';$('bn').innerHTML=(cur.num?'<i>'+cur.num+'</i>':'')+'<span>'+esc(cur.name)+(cur.p?', '+esc(nomeP(cur.p)):'')+(fav[cur.k]?'  \u2605':'')+'</span>';$('ora').innerHTML=hm(Date.now());
- if(i<0){$('bt').innerHTML=t<Date.now()-12000?'In differita':'In diretta';$('bf').style.width='0';$('bx').innerHTML=cur.p?'':guidaOk?'Programmi non disponibili per questo canale':'Carico i programmi\u2026';return}
+ if(i<0){$('bt').innerHTML=t<Date.now()-12000?'In differita':'In diretta';$('bf').style.width='0';$('bx').innerHTML=cur.p||cur.r?'':guidaOk?'Programmi non disponibili per questo canale':'Carico i programmi\u2026';return}
  $('bt').innerHTML=esc(p[i].t);$('bf').style.width=((t-p[i].s)/(p[i].f-p[i].s)*100)+'%';
  $('bx').innerHTML=hm(p[i].s)+' \u2013 '+hm(p[i].f)+(p[i+1]?'. Dopo: '+esc(p[i+1].t):'')}
 function apriBarra(){if(!cur)return;chiudi();aperto='bar';barra();show('bar',1);corregge([cur],18e4);barT=setTimeout(function(){if(aperto==='bar')chiudi()},5000)}
 function apriPan(){chiudi();aperto='pan';col='li';L=lista(GRUPPI[gi]);if(cur&&L.indexOf(cur)<0&&!(L[0]&&L[0].paese)){if(cur.r)gi=GRUPPI.indexOf('Radio');else if(cur.p){gi=GRUPPI.indexOf('Mondo');paese=cur.p}else gi=0;L=lista(GRUPPI[gi])}sel=Math.max(0,L.indexOf(cur));disegna();show('pan',1);corregge(C,6e5)}
-function disegna(){if(GRUPPI[gi]==='Mondo'&&!W.length&&!mondoIn&&Date.now()-mondoE>20000){mondoE=Date.now();mondo()}var h='',i,c,p,o,k=L[sel]&&L[sel].k;L=lista(GRUPPI[gi]);for(i=0;i<L.length;i++)if(L[i].k===k){sel=i;break}
+function radioRai(c){return/^rai /i.test(c.name)}
+function disegna(){if(GRUPPI[gi]==='Radio')corregge(RA.filter(radioRai),6e5);if(GRUPPI[gi]==='Mondo'&&!W.length&&!mondoIn&&Date.now()-mondoE>20000){mondoE=Date.now();mondo()}var h='',i,c,p,o,k=L[sel]&&L[sel].k;L=lista(GRUPPI[gi]);for(i=0;i<L.length;i++)if(L[i].k===k){sel=i;break}
  sel=Math.max(0,Math.min(sel,L.length-1));
  for(i=0;i<GRUPPI.length;i++)h+='<div class="'+(i===gi?(col==='gr'?'f':'on'):'')+'">'+GRUPPI[i]+'</div>';$('gr').innerHTML=h;h='';
  var a=Math.max(0,Math.min(sel-4,L.length-RIGHE));
