@@ -245,13 +245,14 @@ main{border-top:0}
 .c.on{background:var(--ink)}.c.on .te b{color:#0a2a25}.c.on .te small{color:#3f5f57}.c.on .nu{color:#0a2a25;font-weight:400}.c.on .star{color:#7d9a91}.c.on .star[aria-pressed=true]{color:#8a6a24}.c.on .bar{background:rgba(10,42,37,.2)}.c.on .bar u{background:#0a2a25}.c.on .lg{box-shadow:0 0 0 1px rgba(10,42,37,.14)}
 .star{min-height:80px;width:58px}
 .pr{padding:14px 0}.pr span:first-child{font-size:20px;font-weight:200;width:70px;line-height:1.2}
-.ge .g1.ora span{color:var(--peach)}.gp{border-radius:12px}.gp.ora{background:#f3f1e7;color:#0a2a25}.gp.ora span{color:#3f5f57}
+.ge .g1.ora span{color:var(--peach)}.ge .gc{width:156px;padding-left:4px}.ge .g1 b{font-size:18px}.ge .g1 span{font-size:16px;width:52px}.gp{border-radius:12px;background:var(--hi)}.gr>.gc{width:190px}.gr .lg{width:52px;height:36px}.gp.ora{background:#f3f1e7;color:#0a2a25}.gp.ora span{color:#3f5f57}
 #gl{background:var(--peach)}
 .fr{border-radius:26px}.li{min-height:78px}.li b{font-size:19px;font-weight:600}.li small{font-size:16px}
 dialog{background:#0f352f;border-radius:32px 32px 0 0;padding:28px 20px calc(20px + var(--giu))}.tr{min-height:58px;border-radius:29px;padding:0 20px;font-size:18px}.tr[aria-pressed=true]{background:var(--ink);color:#0a2a25}.tr[aria-pressed=true] i,.tr[aria-pressed=true] em{color:#0a2a25}
 #toast{background:var(--ink);font-size:17px;padding:14px 24px;border-radius:28px}
 #rq{font-size:30px;font-weight:200;color:var(--peach);margin:0 0 6px}.rl{display:flex;justify-content:space-between;color:var(--dim);font-size:15px}
-#rg{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(rgba(243,241,231,.24),rgba(243,241,231,.24)) center/100% 6px no-repeat;touch-action:none}#rg::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:15px;background:var(--ink)}
+#rgt{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(rgba(243,241,231,.24),rgba(243,241,231,.24)) center/100% 6px no-repeat;touch-action:none}#rgt::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:15px;background:var(--ink)}
+h3.gg{margin:26px 0 8px;color:var(--peach)}
 #dif{position:absolute;left:12px;bottom:12px;z-index:3;min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:#0a2a25;font-size:15px;font-weight:600}
 .ct b{font-size:26px;font-weight:600}.cb button{border-radius:26px;min-height:52px;padding:0 20px;font-weight:400;font-size:16px}
 @media(max-width:559px),(max-width:900px) and (min-height:501px){
@@ -1153,7 +1154,12 @@ function rifai(){if(raw)apply()}
 let mieOra=0;async function scaricaMie(){mieOra=Date.now();let ch=false;for(const l of mie.slice()){try{const t=await prendiMia(l.u);if(!eLista(t))throw Error('non è una lista m3u');mieT[l.id]='';mieA[l.id]=Date.now();if(t!==testoMio[l.id]){testoMio[l.id]=t;if(t.length<2e6)save('mia.'+l.id,t);ch=true}}catch(e){mieT[l.id]=String(e.message||e)}}if(ch)rifai();if(document.body.classList.contains('liste'))pagListe()}
 setInterval(()=>{if(mie.length&&!document.hidden&&Date.now()-mieOra>10*6e4)scaricaMie()},60000);
 const nomeLista=(t,u)=>{const m=/#PLAYLIST:([^\r\n]+)/.exec(t)||/#EXTM3U[^\r\n]*\b(?:x-tvg-name|name|title)="([^"]+)"/i.exec(t);let n=m?m[1].trim():'';if(!n){try{const h=new URL(u);n=h.hostname.replace(/^www\./,'');if(/^(raw\.githubusercontent|github|pastebin|gist)/.test(n))n=decodeURIComponent(h.pathname.split('/').pop()).replace(/\.\w+$/,'')||n}catch(e){}}return(n||'Lista '+(mie.length+1)).slice(0,30)};
-function pagListe(){pagListe0();if(window.TVI_V)$('lm').insertAdjacentHTML('beforeend','<p class="sub" style="padding:16px">Versione '+window.TVI_V+', si aggiorna da sola.</p>')}
+function pagListe(){pagListe0();if(window.TVI_V)$('lm').insertAdjacentHTML('beforeend','<p class="sub" style="padding:16px">Versione '+window.TVI_V+(load('versd',0)?', aggiornata il '+new Date(load('versd',0)).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+' alle '+hm(load('versd',0)):'')+'.<br>Si aggiorna da sola.</p><button class="p" id="aggtutto" style="width:100%">Aggiorna adesso</button>')}
+document.addEventListener('click',e=>{if(e.target.id==='aggtutto')aggiornaTutto(e.target)});
+async function aggiornaTutto(b){if(b.disabled)return;b.disabled=true;b.textContent='Controllo…';const V=window.TVI_V||0,memo=k=>{try{return JSON.parse(localStorage.getItem('tvi.agg.'+k))}catch{return null}},fine=s=>{toast(s);const x=$('aggtutto');if(x){x.disabled=false;x.textContent='Aggiorna adesso'}};lists();loadEpg();
+ let x;try{x=JSON.parse(await get((window.TVI_CASA||'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/')+'versione.json?'+Date.now())).telefono}catch{return fine('Non riesco a controllare. Verifica la connessione')}
+ if(!x||x.v<=V)return fine('Hai già l’ultima versione, la '+V+'. Aggiorno canali e guida');if(memo('rotta')===x.v)return fine('La versione '+x.v+' qui non parte: resto sulla '+V);
+ toast('Trovata la versione '+x.v+', la scarico…');if(window.TVI_CERCA)TVI_CERCA();for(let n=0;n<60;n++){await wait(1000);const o=memo('ora');if(o&&o.v>=x.v){toast('Fatto. Riapro l’app');await wait(1000);return location.reload()}}fine('Lo scaricamento non è riuscito. Riprova tra poco')}
 function pagListe0(){$('lm').innerHTML=`<div class="li"><button class="lt" data-fonte="it"><b>Canali italiani</b><small id="st">${esc(stTesto)}</small></button><button class="s" id="agg">Aggiorna</button></div><div class="li"><button class="lt" data-fonte="mondo"><b>Canali dal mondo</b><small>${mondoD?quanti1(C.filter(c=>c.m==='mondo').length,'canale gratuito','canali gratuiti')+' da '+new Set(C.filter(c=>c.m==='mondo'&&c.p[0]!=='~').map(c=>c.p)).size+' paesi':mondoE?'Elenco non raggiungibile, riprovo da solo':'Carico l’elenco…'}</small></button></div>`+mie.map(l=>{const g=new Set(C.filter(c=>c.m===l.id&&c.i.a).map(c=>c.i.a)).size,e=mieT[l.id];
  return`<div class="li"><button class="lt" data-fonte="${l.id}"><b>${esc(l.n)}</b><small class="${e?'no':''}">${e?'Non riesco ad aggiornarla ('+esc(e)+'). '+(l.q?'Uso l’ultima copia, '+quanti1(l.q,'canale','canali')+'.':''):quanti1(l.q||0,'canale','canali')+(g>1?' in '+mille(g)+' gruppi':'')+(mieA[l.id]?', aggiornata alle '+hm(mieA[l.id]):'')}</small></button><button class="ib" data-menu="${l.id}" aria-label="Opzioni di ${esc(l.n)}">${ic('altro')}</button></div>`}).join('')+`<p class="sub" id="dia" style="margin-top:24px;font-size:14px">${esc(diagnosi())}</p>`;nativo({op:'schermi'})}
 function menuLista(id){const l=mie.find(x=>x.id===id);if(!l)return;$('d').innerHTML=`<h2>${esc(l.n)}</h2><p class="sub" style="overflow-wrap:anywhere;font-size:14px">${esc(l.u)}</p><form id="fn"><input id="nn" type="text" maxlength="30" value="${esc(l.n)}" aria-label="Nome della lista" autocomplete="off"></form><button class="tr" data-lnome="${id}">Salva il nome</button><button class="tr" data-lagg="${id}">Aggiorna adesso</button><button class="tr via" data-via="${id}">Elimina la lista</button>`;
@@ -1208,7 +1214,7 @@ function mark(c){document.querySelector('.c[data-k="'+c.k+'"]')?.classList.toggl
 const ptime=s=>{const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)?\s*([+-])?(\d\d)?(\d\d)?/.exec(s);if(!m)return 0;
  const z=m[7]?(m[7]==='-'?-1:1)*((+m[8])*60+(+m[9])):0;return Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])-z*6e4};
 const ALIAS={mediaset20:'20',mediaset27twentyseven:'27twentyseven',tgcom24:'tgcom',rainews:'rainews24',raisport1:'raisport',discovery:'discoverychannel',discoveryturbo:'motortrend',giallo:'giallotv',la7d:'la7cinema'};
-async function readEpg(t,want){const out={},a=Date.now()-4*36e5,b=Date.now()+4*864e5;let i=0,n=0;
+async function readEpg(t,want){const out={},a=Date.now()-4*36e5,b=Date.now()+8*864e5;let i=0,n=0;
  while((i=t.indexOf('<programme',i))>=0){let e=t.indexOf('</programme>',i);if(e<0)break;
   const he=t.indexOf('>',i),h=t.slice(i,he),at=k=>(h.match(new RegExp(k+'="([^"]*)"'))||[])[1]||'';
   let k=key(dec(at('channel')));if(!want.has(k)&&ALIAS[k])k=ALIAS[k];
@@ -1278,7 +1284,7 @@ const say=h=>{$('msg').hidden=!h;$('msg').innerHTML=h||''};
 function stop(){run++;autoOff();clearTimeout(tm);clearTimeout(retry);if(hls){if(hls.bandwidthEstimate>3e5)banda=Math.min(hls.bandwidthEstimate,2e7);hls.destroy();hls=null}if(ts){try{ts.destroy()}catch(e){}ts=null}v.onerror=v.onplaying=null;v.removeAttribute('src');v.load()}
 function play(k){const c=C.find(x=>x.k===k);if(!c)return;cur=c;prQ='auto';save('last',k);main.classList.remove('vuoto');tried=0;
  document.querySelectorAll('.c').forEach(e=>e.classList.toggle('on',e.dataset.k===k));info();start(0)}
-function start(i){stop();si=i;okA=okS=okQ=false;tAvvio=Date.now();contaF();if(cur.s[i]&&!tvOn)leggiTracce(run,cur.s[i]);const id=run,s=cur.s[i];if(!s)return;if(tvOn){allaTv();info();return}say((cur.num?`<span class="zn">${cur.num}</span>`:'')+`<span class="zt">${esc(cur.name)}</span><span class="zb"><u></u></span>`);
+function start(i){stop();spost=false;si=i;okA=okS=okQ=false;tAvvio=Date.now();contaF();if(cur.s[i]&&!tvOn)leggiTracce(run,cur.s[i]);const id=run,s=cur.s[i];if(!s)return;if(tvOn){allaTv();info();return}say((cur.num?`<span class="zn">${cur.num}</span>`:'')+`<span class="zt">${esc(cur.name)}</span><span class="zb"><u></u></span>`);
  let ended=false;const bad=()=>{if(id!==run||ended)return;ended=true;fail()};
  tm=setTimeout(bad,18000);
  v.onplaying=()=>{if(id!==run)return;clearTimeout(tm);tried=0;say('');if(!live[cur.k]?.ok){live[cur.k]={ok:true,t:Date.now(),u:cur.s[0].url};save('live',live);mark(cur)}};
@@ -1406,13 +1412,14 @@ setInterval(ctl,700);
 /* ---------- spostarsi nella diretta: quanto si può tornare indietro lo decide il canale ---------- */
 const durata=s=>{s=Math.max(0,Math.round(s));return s<100?s+' secondi':s<5400?Math.round(s/60)+' minuti':String(Math.round(s/360)/10).replace('.',',')+' ore'};
 function finestra(){if(!hls||tvOn||!$('msg').hidden)return null;const l=hls.levels[hls.currentLevel<0?Math.max(0,hls.loadLevel):hls.currentLevel],d=l&&l.details,f=d&&d.fragments;if(!d||!d.live||!f.length)return null;const k=d.targetduration||6;return{a:f[0].start+k*1.5,z:f[f.length-1].end-k*3,t:v.currentTime}}
-let trasc=false;
-function diffe(){let e=$('dif');if(!e){$('pl').insertAdjacentHTML('beforeend','<button id="dif" hidden></button>');e=$('dif');e.onclick=x=>{x.stopPropagation();const w=finestra();if(w)v.currentTime=w.z;e.hidden=true}}
- const w=finestra(),r=w?w.z-w.t:0,d=w?w.z-w.a:0;e.hidden=!(r>12);if(r>12)e.textContent=durata(r)+' fa. Torna in diretta';
- const s=$('rig');if(!s)return;s.hidden=!(d>25);if(d>25&&!trasc){const i=$('rg');i.min=-Math.round(d);i.value=-Math.round(Math.max(0,r));$('rq').textContent=r>4?durata(r)+' fa':'Diretta';$('ri0').textContent=durata(d)+' fa'}}
+let trasc=false,spost=false,cura=0;v.addEventListener('pause',()=>{if(hls)spost=true});
+function diffe(){let e=$('dif');if(!e){$('pl').insertAdjacentHTML('beforeend','<button id="dif" hidden></button>');e=$('dif');e.onclick=x=>{x.stopPropagation();spost=false;const w=finestra();if(w)v.currentTime=w.z;e.hidden=true}}
+ const w=finestra(),r=w?w.z-w.t:0,d=w?w.z-w.a:0;if(!spost&&r>45&&!v.paused){if(++cura>7){cura=0;v.currentTime=w.z}}else cura=0;
+ e.hidden=!(spost&&r>12);if(r>12)e.textContent=durata(r)+' fa. Torna in diretta';
+ const s=$('rig');if(!s)return;s.hidden=!(d>25);if(d>25&&!trasc){const i=$('rgt');i.min=-Math.round(d);i.value=-Math.round(Math.max(0,r));$('rq').textContent=r>4?durata(r)+' fa':'Diretta';$('ri0').textContent=durata(d)+' fa'}}
 setInterval(diffe,700);
-document.addEventListener('input',e=>{if(e.target.id==='rg'){trasc=true;$('rq').textContent=+e.target.value>-4?'Diretta':durata(-e.target.value)+' fa'}});
-document.addEventListener('change',e=>{if(e.target.id!=='rg')return;trasc=false;const w=finestra();if(w)v.currentTime=Math.max(w.a,w.z+ +e.target.value);setTimeout(diffe,300)});
+document.addEventListener('input',e=>{if(e.target.id==='rgt'){trasc=true;$('rq').textContent=+e.target.value>-4?'Diretta':durata(-e.target.value)+' fa'}});
+document.addEventListener('change',e=>{if(e.target.id!=='rgt')return;trasc=false;const w=finestra();spost=+e.target.value<-4;if(w)v.currentTime=Math.max(w.a,w.z+ +e.target.value);setTimeout(diffe,300)});
 
 /* ---------- sottotitoli automatici: riconoscimento vocale sul dispositivo (Vosk, italiano) ---------- */
 const VMOD=['https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip','https://huggingface.co/rhasspy/vosk-models/resolve/main/it/vosk-model-small-it-0.22.zip'];
@@ -1502,13 +1509,13 @@ function riga(){const c=cur;if(!c)return;const p=now(c),a=document.body.classLis
  const h=`${p?`<span class="bar"><u style="width:${((Date.now()-p.s)/(p.f-p.s)*100).toFixed(1)}%"></u></span>`:''}<button id="rt" aria-expanded="${a}" aria-label="Programmi di ${esc(c.name)}"><b>${esc(p?p.t:n)}</b><small>${p?esc(n)+', '+hm(p.s)+'–'+hm(p.f):largo()?'Diretta':a?'Torna ai canali':'Scheda del canale'}</small></button><button class="ib" id="ap" aria-label="${a?'Torna ai canali':'Programmi'}">${ic(a?'x':'guida')}</button><button class="ib" id="fs" aria-label="Schermo intero">${ic('fs')}</button><button class="ib" data-salta="-1" aria-label="Canale precedente">${ic('su')}</button><button class="ib" data-salta="1" aria-label="Canale successivo">${ic('giu')}</button>`;
  if(h!==riga.h){riga.h=h;$('ri').innerHTML=h}}
 function info(){const c=cur,e=$('info');if(!c){e.innerHTML='';return}riga();
- const p=now(c),t=Date.now(),nx=prog(c).filter(x=>x.s>t&&x.s<t+20*36e5),s=c.s[si]||c.s[0],l=c.m&&mie.find(x=>x.id===c.m);
+ const p=now(c),t=Date.now(),nx=prog(c).filter(x=>x.s>t&&x.s<t+7*864e5),s=c.s[si]||c.s[0],l=c.m&&mie.find(x=>x.id===c.m);
  const row=(a,b)=>b?`<dt>${a}</dt><dd>${b}</dd>`:'',w=official(c);
  e.innerHTML=`<div><section>${p?`<div class="now"><div><h2>${esc(p.t)}</h2><p class="sub">${hm(p.s)}–${hm(p.f)}${meta(p)}</p>${p.st?`<p><b>${esc(p.st)}</b></p>`:''}<p>${esc(p.d||'')}</p></div>${safe(p.im)?`<img src="${esc(p.im)}" alt="">`:''}</div>`:`<h2>${esc(c.name)}</h2><p class="sub">${epgBusy&&!epgT?'Carico la guida TV…':'La guida TV non è disponibile per questo canale.'}</p>`}</section>
- <section id="rig" hidden><h3>Torna indietro nella diretta</h3><p id="rq">Diretta</p><input id="rg" type="range" min="-60" max="0" step="1" value="0" aria-label="Torna indietro nella diretta"><div class="rl"><span id="ri0"></span><span>Diretta</span></div></section>
+ <section id="rig" hidden><h3>Torna indietro nella diretta</h3><p id="rq">Diretta</p><input id="rgt" type="range" min="-60" max="0" step="1" value="0" aria-label="Torna indietro nella diretta"><div class="rl"><span id="ri0"></span><span>Diretta</span></div></section>
  ${largo()?'':seguono(nx)}<section><h3>Il canale</h3><dl>${row('Lista',l&&esc(l.n))}${row(c.m==='mondo'?'Paese':c.m?'Gruppo':'Genere',esc(c.m?c.i.a:kinds(c).join(', ')))}${row('Editore',esc((c.i.o||[]).join(', ')))}${c.m?'':row('Area',esc(c.i.a||(group(c)==='Locali'?'':'Nazionale')))}${row('In onda dal',esc(c.i.l))}${row('Sito',w?`<a href="${esc(w)}" target="_blank" rel="noopener">${esc(new URL(w).hostname)}</a>`:'')}${row('Immagine','<span id="ql">'+esc(qual()||s.res||'automatica')+'</span>')}${row('Flusso',`${si+1} di ${c.s.length}, da ${esc(s.src)}${s.geo?(c.m==='mondo'?', forse solo dal suo paese':', solo dall’Italia'):''}`)}</dl>
  ${c.s.length>1?'<p style="margin-top:14px"><button id="alt" class="s">Prova un altro flusso</button></p>':''}</section></div>${largo()?seguono(nx):''}`}
-const seguono=nx=>nx.length?`<section><h3>A seguire</h3>${nx.slice(0,14).map(x=>`<button class="pr" data-s="${x.s}"><span>${hm(x.s)}</span><span>${esc(x.t)}</span></button>`).join('')}</section>`:'<section></section>';
+const seguono=nx=>nx.length?`<section><h3>A seguire</h3>${nx.map((x,i)=>(i&&new Date(nx[i-1].s).getDate()!==new Date(x.s).getDate()?`<h3 class="gg">${new Date(x.s).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,y=>y.toUpperCase())}</h3>`:'')+`<button class="pr" data-s="${x.s}"><span>${hm(x.s)}</span><span>${esc(x.t)}</span></button>`).join('')}</section>`:'<section></section>';
 const meta=p=>[p.ep,p.y,...(p.c||[])].filter(Boolean).map(x=>', '+esc(x)).join('');
 const qual=()=>v.videoHeight?v.videoWidth+'×'+v.videoHeight:'';
 v.addEventListener('resize',()=>{const q=$('ql');if(q&&qual())q.textContent=qual()});
@@ -1518,7 +1525,7 @@ function detail(c,p){const on=p.s<=Date.now()&&p.f>Date.now();$('d').innerHTML=`
 let gq='ora';
 function ore(){const o=[['ora','Adesso',Date.now()]],a=(g,h,m)=>{const d=new Date();d.setDate(d.getDate()+g);d.setHours(h,m,0,0);return+d},n=Date.now();
  if(n<a(0,21,20))o.push(['sera','Stasera',a(0,21,30)]);if(n<a(0,23,20))o.push(['tardi','Seconda serata',a(0,23,30)]);
- for(let i=1;i<4;i++){const d=new Date(a(i,21,30)),g=i===1?'Domani':d.toLocaleDateString('it-IT',{weekday:'long'}).replace(/^./,x=>x.toUpperCase());if(i===1)o.push(['p1','Domani alle 13',a(1,13,30)]);o.push(['s'+i,g+' sera',+d])}return o}
+ for(let i=1;i<7;i++){const d=new Date(a(i,21,30)),g=i===1?'Domani':d.toLocaleDateString('it-IT',{weekday:'long'}).replace(/^./,x=>x.toUpperCase());if(i===1)o.push(['p1','Domani alle 13',a(1,13,30)]);o.push(['s'+i,g+' sera',+d])}return o}
 function guidaTel(){const O=ore(),x=O.find(o=>o[0]===gq)||O[0],t=x[2];gq=x[0];$('gt').innerHTML=O.map(o=>`<button data-gq="${o[0]}" aria-pressed="${o[0]===gq}">${o[1]}</button>`).join('');let h='';
  for(const c of C){if(c.m)continue;const ps=prog(c),i=ps.findIndex(p=>p.s<=t&&p.f>t);if(i<0)continue;h+=`<div class="ge"><button class="gc" data-play="${c.k}" aria-label="Guarda ${esc(c.name)}">${numero(c)}${logo(c)}</button><div>${ps.slice(i,i+2).map((p,j)=>`<button class="g1${j||gq!=='ora'?'':' ora'}" data-k="${c.k}" data-s="${p.s}"><span>${hm(p.s)}</span><b>${esc(p.t)}</b></button>`).join('')}</div></div>`}
  const y=$('gs').scrollTop;$('gi').style.width='';$('gi').innerHTML=h||`<div class="vu">${epgBusy?'Carico la guida TV…':'Guida TV non disponibile per questo orario.<br><button class="s" id="rg">Riprova</button>'}</div>`;$('gs').scrollTop=y}
@@ -1526,8 +1533,8 @@ function guidaTel(){const O=ore(),x=O.find(o=>o[0]===gq)||O[0],t=x[2];gq=x[0];$(
 /* ---------- griglia ---------- */
 const PX=5;
 function guide(){if(!document.body.classList.contains('guide'))return;if(!largo())return guidaTel();const o=new Date();if(o.getHours()<5)o.setDate(o.getDate()-1);o.setHours(5,0,0,0);
- const a=new Date(o);a.setDate(a.getDate()+day);const b=new Date(a);b.setDate(b.getDate()+1);const L=innerWidth>900?150:104,W=(b-a)/6e4*PX,t=Date.now(),X=x=>L+(x-a)/6e4*PX;
- $('gt').innerHTML='<button data-j="ora">Adesso</button><button data-j="sera">Stasera</button>'+[0,1,2,3].map(i=>{const x=new Date(o);x.setDate(x.getDate()+i);return`<button data-d="${i}" aria-pressed="${i===day}">${i===0?'Oggi':i===1?'Domani':x.toLocaleDateString('it-IT',{weekday:'long',day:'numeric'})}</button>`}).join('');
+ const a=new Date(o);a.setDate(a.getDate()+day);const b=new Date(a);b.setDate(b.getDate()+1);const L=innerWidth>900?190:104,W=(b-a)/6e4*PX,t=Date.now(),X=x=>L+(x-a)/6e4*PX;
+ $('gt').innerHTML='<button data-j="ora">Adesso</button><button data-j="sera">Stasera</button>'+[0,1,2,3,4,5,6].map(i=>{const x=new Date(o);x.setDate(x.getDate()+i);return`<button data-d="${i}" aria-pressed="${i===day}">${i===0?'Oggi':i===1?'Domani':x.toLocaleDateString('it-IT',{weekday:'long',day:'numeric'})}</button>`}).join('');
  let h='<div class="gh">';for(let i=0;i<48;i++)h+=`<span style="left:${L+i*30*PX+6}px">${hm(+a+i*18e5)}</span>`;h+='</div>';let n=0;
  for(const c of C){if(c.m)continue;const ps=prog(c).filter(p=>p.f>a&&p.s<b);if(!ps.length)continue;n++;
   h+=`<div class="gr"><button class="gc" data-play="${c.k}">${logo(c)}${esc(c.name)}</button>`+ps.map(p=>{const s=Math.max(p.s,a),f=Math.min(p.f,b);return`<button class="gp${p.s<=t&&p.f>t?' ora':''}" style="left:${X(s)}px;width:${(f-s)/6e4*PX-3}px" data-k="${c.k}" data-s="${p.s}"><div style="left:${L+10}px"><b>${esc(p.t)}</b><span>${hm(p.s)}</span></div></button>`}).join('')+'</div>'}
@@ -1579,9 +1586,9 @@ if(TV)document.body.className='tvext';
 const tick=async()=>{if(TV)return;if(Date.now()-lastOk>5*6e4){if(await lists())check()}if(Date.now()-epgT>2*36e5)loadEpg();if(mondoE||Date.now()-mondoT>12*36e5)scaricaMondo()};
 setInterval(tick,60000);window.TVI_RIPRENDI=()=>{if(cur){tried=0;start(si)}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 if(PC){const ping=()=>fetch('/ping').catch(()=>{});ping();setInterval(ping,15000)}
-(()=>{const n=window.TVI_V||0,x=load('vers',2);if(n>x)setTimeout(()=>toast('TV Italia si è aggiornata: versione '+n),2500);if(n!==x)save('vers',n)})();
+(()=>{const n=window.TVI_V||0,x=load('vers',2);if(n>x)setTimeout(()=>toast('TV Italia si è aggiornata: versione '+n),2500);if(n!==x){save('vers',n);save('versd',Date.now())}})();
 (async()=>{nativo({op:'pronta'});if(TV){say('Scegli un canale dall’iPad o dall’iPhone');v.controls=false;return}chips();draw();if(raw)apply();await lists();const l=C.find(c=>c.k===load('last'));if(l){cur=l;info();draw();mostraAcceso();say('<button data-play="'+l.k+'">Riprendi '+esc(l.name)+'</button>')}loadEpg();check();scaricaMie();if(!mondoD||Date.now()-mondoT>12*36e5)scaricaMondo()})();
 })();
 
-window.TVI_VIVA=true;window.TVI_V=5;
+window.TVI_VIVA=true;window.TVI_V=9;
 </script></body></html>

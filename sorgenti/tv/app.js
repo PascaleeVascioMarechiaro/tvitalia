@@ -188,6 +188,15 @@ function lettoreNuovo(){chiudi();toast('Scarico il lettore nuovo. Poi premi Inst
 window.NATI=function(n){if(n===-1&&aperto!=='tempo')return;if(n>0)toast('Lettore non installato. Riprova dalle opzioni')};
 /* quando questo apparecchio ha preso la versione che sta usando */
 function quando(){var t=load('versd',0),d=new Date(t);return t?', aggiornata il '+d.getDate()+' '+'gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre'.split(',')[d.getMonth()]+' alle '+hm(t):''}
+/* tasto Aggiorna: programma dell'app, elenco dei canali e guida, e dice com'e' andata */
+var agg=0;
+function memo(k){try{return JSON.parse(localStorage.getItem('tvi.agg.'+k))}catch(e){return null}}
+function aggiornaTutto(){if(agg)return;agg=1;toast('Controllo gli aggiornamenti\u2026');aggiorna();guida();var V=window.TVI_V||0;
+ function fine(s){agg=0;toast(s);if(aperto==='opz')disOpz()}
+ get((window.TVI_CASA||'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/')+'versione.json?'+Date.now(),15000,function(e,t){var x=null,n=0;try{x=JSON.parse(t)[window.NAT?'box':'samsung']}catch(e2){}
+  if(!x)return fine('Non riesco a controllare. Verifica la connessione a internet');if(x.v<=V)return fine('Hai gi\u00e0 l\u2019ultima versione, la '+V+'. Aggiorno canali e guida');
+  if(memo('rotta')===x.v)return fine('La versione '+x.v+' qui non parte: resto sulla '+V);
+  toast('Trovata la versione '+x.v+', la scarico\u2026');if(window.TVI_CERCA)TVI_CERCA();(function guarda(){var o=memo('ora');if(o&&o.v>=x.v){toast('Fatto. Riapro l\u2019app');return setTimeout(function(){location.reload()},1200)}if(++n>60)return fine('Lo scaricamento non \u00e8 riuscito. Riprova tra poco');setTimeout(guarda,1000)})()})}
 var oz=0,OL=[];
 function apriOpz(){if(!cur)return;chiudi();aperto='opz';oz=-1;disOpz();show('opz',1)}
 function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;OL=[];
@@ -201,6 +210,7 @@ function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;
  var w=finestra(),d=w?w.z-w.a:0,re=ritardo();
  if(d>25){sez('Diretta',re>12?'Stai guardando con '+durata(re)+' di ritardo':'');voce('Torna indietro, fino a '+durata(d),false,apriTempo);if(re>12)voce('Torna in diretta',false,function(){inDiretta();chiudi()})}
  else if(window.NAT&&!NAT.sposta&&NAT.installa&&motore){sez('Diretta','Per tornare indietro nella diretta serve il lettore nuovo');voce('Installa il lettore nuovo',false,lettoreNuovo)}
+ sez('Aggiornamento','');voce(agg?'Controllo\u2026':'Aggiorna adesso',false,aggiornaTutto);
  H+='<div class="ob">Versione '+(window.TVI_V||'')+quando()+'</div>';
  $('oz').innerHTML=H;$('ozt').innerHTML=esc(cur.name);var e=$('oz').querySelector('.f');$('oz').scrollTop=e?Math.max(0,e.offsetTop-420):0}
 
