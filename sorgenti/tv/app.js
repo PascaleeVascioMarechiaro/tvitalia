@@ -295,23 +295,31 @@ function aggiornaTutto(){if(agg)return;agg=1;toast('Controllo gli aggiornamenti\
  versione(function(x){if(!x)return fine('Non riesco a controllare. Verifica la connessione a internet');if(x.v<=V&&appVecchia()){agg=0;return lettoreNuovo()}if(x.v<=V)return fine('Hai gi\u00e0 l\u2019ultima versione, la '+V+'. Aggiorno canali e guida');
   if(!daPrendere(x))return fine('La versione '+x.v+' qui non parte: resto sulla '+V);toast('Trovata la versione '+x.v+', la scarico\u2026');
   prendi(x,function(si){if(!si)return fine('Lo scaricamento non \u00e8 riuscito. Riprova tra poco');toast('Fatto. Riapro l\u2019app');save('segue',appVecchia()?1:0);setTimeout(function(){location.reload()},1200)})})}
-var oz=0,OL=[];
-function apriOpz(){if(!cur)return;chiudi();aperto='opz';oz=-1;disOpz();show('opz',1)}
+var oz=0,OL=[],tendQ=false,dett=false;
+function apriOpz(){if(!cur)return;chiudi();aperto='opz';oz=-1;tendQ=dett=false;disOpz();show('opz',1)}
+/* Indietro con la tendina aperta richiude solo la tendina */
+function chiudiTend(){var n=$('oz').querySelectorAll('.o'),i;tendQ=false;for(i=0;i<n.length;i++)if(/(^| )t( |$)/.test(n[i].className))oz=i;disOpz()}
 function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;OL=[];
- function voce(n,on,fa){H+='<div class="o'+(OL.length===(pr?0:oz)?' f':'')+'"><i>'+(on?'\u2713':'')+'</i>'+esc(n)+'</div>';OL.push(fa)}
+ function voce(n,on,fa,cl,coda){H+='<div class="o'+(cl?' '+cl:'')+(OL.length===(pr?0:oz)?' f':'')+'"><i>'+(on?'\u2713':'')+'</i>'+esc(n)+(coda||'')+'</div>';OL.push(fa)}
  function sez(t,nota){H+='<div class="ot">'+t+(nota?'<span>'+nota+'</span>':'')+'</div>'}
  if(pr)oz=0;
  function sezAgg(){sez('Aggiornamento',appVecchia()?'C\u2019\u00e8 una versione nuova. Premi OK, poi Installa e poi Apri':'TV Italia si aggiorna da sola');voce(agg?'Controllo\u2026':'Aggiorna',false,aggiornaTutto);}
  if(appVecchia())sezAgg();
  if(a.length>1)sez('Audio');if(a.length>1)for(i=0;i<a.length;i++)(function(t){voce(t.n,t.on,function(){h.audioTrack=t.i;prA=t.n;save('audio',prA)})})(a[i]);
  if(s.length){sez('Sottotitoli');voce('No',!subT,function(){mettiS(null);prS='';okS=true;save('sub','')});for(i=0;i<s.length;i++)(function(t){voce(t.n,t.on,function(){mettiS(t);prS=t.n;okS=true;save('sub',prS)})})(s[i])}
- if(l.length>1)sez('Qualit\u00e0');function q(k){return function(){prQ=k;if(h)h.currentLevel=quale()}}
- if(l.length>1){voce('Automatica'+(prQ==='auto'&&v.videoHeight?' (ora '+clQ(v.videoHeight)+')':''),prQ==='auto',q('auto'));voce('Massima'+(l[0].h?' ('+clQ(l[0].h)+')':'')+', solo per ora',prQ==='max',q('max'));x=quale();for(i=0;i<l.length;i++)if(l[i].h&&!f[l[i].h]){f[l[i].h]=1;voce(clQ(l[i].h)+', '+l[i].h+'p',!/^(max|auto)$/.test(prQ)&&(function(){for(var j=0;j<l.length;j++)if(l[j].i===x)return l[j].h===l[i].h})(),q(String(l[i].h)))}}
+ /* qualita' a tendina: chiusa dice quella in uso, aperta Automatica, Full HD, HD e SD (di ognuna la migliore che il canale offre) */
+ var Q=[],sc=prQ==='auto'?'':clQ(+prQ);for(i=0;i<l.length;i++)if(l[i].h&&!f[x=clQ(l[i].h)]){f[x]=1;Q.push({n:x,h:l[i].h})}
+ if(Q.length>1){sez('Qualit\u00e0');var riga=OL.length,punta='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 '+(tendQ?'15l7-7 7 7':'9l7 7 7-7')+'"/></svg>';
+  voce(sc||'Automatica'+(v.videoHeight?', ora '+clQ(v.videoHeight):''),false,function(){tendQ=!tendQ;if(!tendQ)return;oz=riga+1;for(var k=0;k<Q.length;k++)if(Q[k].n===sc)oz=riga+2+k},'t',punta);
+  var scelta=function(k){return function(){prQ=k;if(h)h.currentLevel=quale();tendQ=false;oz=riga}};
+  if(tendQ){voce('Automatica',!sc,scelta('auto'),'d');for(i=0;i<Q.length;i++)voce(Q[i].n,Q[i].n===sc,scelta(String(Q[i].h)),'d')}}
  var w=finestra(),d=w?w.z-w.a:0,re=ritardo();
- if(d>25){sez('Diretta',re>12?'Stai guardando con '+durata(re)+' di ritardo':'');voce('Torna indietro, fino a '+durata(d),false,apriTempo);if(re>12)voce('Torna in diretta',false,function(){inDiretta();chiudi()})}
+ if(d>25){sez('Rivedi');if(re>12)voce('Torna alla diretta',false,function(){inDiretta();chiudi()});voce((d<5400?'Ultimi ':'Ultime ')+durata(d),false,apriTempo)}
  sezAvvio(sez,voce);
  if(!appVecchia())sezAgg();
- H+='<div class="ob">Versione '+(window.TVI_V||'')+quando()+'<br>'+(guidaE?'Guida TV: '+esc(guidaE):guidaB?'Guida TV presa alle '+hm(guidaB):'Guida TV in arrivo')+'<br><br>Per l\u2019assistenza: interruzioni '+blocchi+', cambi di qualit\u00e0 '+cambi+(h&&h.bandwidthEstimate?', rete '+(h.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':'')+(window.NAT&&NAT.box?', '+esc(NAT.box()):'')+'</div>';
+ H+='<div class="ob">Versione '+(window.TVI_V||'')+quando()+'</div>';
+ /* i dettagli tecnici si vedono solo premendo 0 qui dentro */
+ if(dett)H+='<div class="ob">'+(guidaE?'Guida TV: '+esc(guidaE):guidaB?'Guida TV presa alle '+hm(guidaB):'Guida TV in arrivo')+'. Interruzioni '+blocchi+', cambi di qualit\u00e0 '+cambi+(h&&h.bandwidthEstimate?', rete '+(h.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':'')+(window.NAT&&NAT.box?'. '+esc(NAT.box()):'')+'</div>';
  $('oz').innerHTML=H;$('ozt').innerHTML=esc(cur.name);var e=$('oz').querySelector('.f');$('oz').scrollTop=e?Math.max(0,e.offsetTop-420):0}
 
 /* ---- schermo ---- */
@@ -384,6 +392,7 @@ function muovi(d){if(col==='gr'){paese='';gi=(gi+d+GRUPPI.length)%GRUPPI.length;
 var okT=0,okGiu=false,okLungo=false;
 document.addEventListener('keydown',function(e){var k=e.keyCode;
  if(k===13){if(!okGiu){okGiu=true;okLungo=false;okT=setTimeout(function(){okLungo=true;var c=aperto==='pan'&&col==='li'?L[sel]:cur;if(!c||!c.paese)preferito(c)},800)}e.preventDefault();return}
+ if((k===48||k===96)&&aperto==='opz'){dett=!dett;disOpz();$('oz').scrollTop=dett?9999:0;if(e.preventDefault)e.preventDefault();return}
  if(k>=48&&k<=57){cifra(k-48);return}
  if(k>=96&&k<=105){cifra(k-96);return}
  var usato=true;
@@ -392,13 +401,13 @@ document.addEventListener('keydown',function(e){var k=e.keyCode;
  else if(k===427)salta(1);else if(k===428)salta(-1);
  else if(aperto==='guida'&&(k===37||k===39))muoviGuida(k===37?-1:1,0);
  else if(aperto==='tempo'&&(k===37||k===39))passoTempo(k===37?-1:1);
- else if(k===37){if(aperto==='pan'){if(col==='li'&&GRUPPI[gi]==='Mondo'&&paese)suPaesi();else{col='gr';disegna()}}else if(aperto==='gui'||aperto==='opz')chiudi();else apriPan()}
+ else if(k===37){if(aperto==='pan'){if(col==='li'&&GRUPPI[gi]==='Mondo'&&paese)suPaesi();else{col='gr';disegna()}}else if(aperto==='opz'&&tendQ)chiudiTend();else if(aperto==='gui'||aperto==='opz')chiudi();else apriPan()}
  else if(k===39){if(aperto==='pan'){if(col==='gr'){col='li';disegna()}else chiudi()}else if(aperto!=='gui'&&aperto!=='opz')apriGuida()}
  else if(k===10073)apriPan();else if(k===457)apriBarra();else if(k===458)aperto==='guida'?chiudi():apriGuida();
  else if(k===404||k===10135)aperto==='opz'?chiudi():apriOpz();
  else if(k===405)sposta(-0.1);else if(k===406)sposta(0.1);
  else if(k===403){if(!(aperto==='pan'&&col==='li'&&L[sel]&&L[sel].paese))preferito(aperto==='pan'&&col==='li'?L[sel]:cur)}
- else if(k===10009||k===27||k===8){if(aperto==='pan'&&GRUPPI[gi]==='Mondo'&&paese&&col==='li')suPaesi();else if(aperto)chiudi();else if(prima)vai(prima);else esci()}
+ else if(k===10009||k===27||k===8){if(aperto==='pan'&&GRUPPI[gi]==='Mondo'&&paese&&col==='li')suPaesi();else if(aperto==='opz'&&tendQ)chiudiTend();else if(aperto)chiudi();else if(prima)vai(prima);else esci()}
  else usato=false;
  if(usato)e.preventDefault()});
 document.addEventListener('keyup',function(e){if(e.keyCode!==13)return;clearTimeout(okT);if(okGiu&&!okLungo)ok();okGiu=false});
