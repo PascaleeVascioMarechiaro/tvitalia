@@ -31,6 +31,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Timeline;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.text.Cue;
@@ -173,6 +174,7 @@ public class Principale extends Activity implements Player.Listener {
     /** Comandi che arrivano dalla pagina. */
     private class Ponte {
         @JavascriptInterface public int versione() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; } }
+        @JavascriptInterface public void sposta(final double s) { h.post(new Runnable() { public void run() { if (p != null) { if (s < 0) p.seekToDefaultPosition(); else p.seekTo((long) (s * 1000)); } } }); }
         @JavascriptInterface public void installa(String u) { Principale.this.installa(u); }
         @JavascriptInterface public void apri(final String u) { h.post(new Runnable() { public void run() { Principale.this.apri(u); } }); }
         @JavascriptInterface public void ferma() { h.post(new Runnable() { public void run() { Principale.this.ferma(); } }); }
@@ -242,6 +244,11 @@ public class Principale extends Activity implements Player.Listener {
             JSONObject o = new JSONObject();
             o.put("t", t / 1000.0).put("b", p.getTotalBufferedDuration() / 1000.0).put("r", p.getPlaybackState() == Player.STATE_READY ? 4 : 0);
             o.put("w", p.getVideoSize().width).put("h", p.getVideoSize().height).put("f", df > 1 ? df : 0).put("l", livello(f));
+            Timeline tl = p.getCurrentTimeline();
+            if (!tl.isEmpty() && p.isCurrentMediaItemLive()) {
+                Timeline.Window w = tl.getWindow(p.getCurrentMediaItemIndex(), new Timeline.Window());
+                if (w.durationUs != C.TIME_UNSET) o.put("d", w.getDurationMs() / 1000.0).put("z", w.getDefaultPositionMs() / 1000.0).put("p", p.getCurrentPosition() / 1000.0);
+            }
             js("NATS(" + o + ")");
         } catch (JSONException e) { /* numeri sempre validi */ }
     }

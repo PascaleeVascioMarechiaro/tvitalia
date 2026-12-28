@@ -247,6 +247,9 @@ main{border-top:0}
 .fr{border-radius:26px}.li{min-height:78px}.li b{font-size:19px;font-weight:600}.li small{font-size:16px}
 dialog{background:#0f352f;border-radius:32px 32px 0 0;padding:28px 20px calc(20px + var(--giu))}.tr{min-height:58px;border-radius:29px;padding:0 20px;font-size:18px}.tr[aria-pressed=true]{background:var(--ink);color:#0a2a25}.tr[aria-pressed=true] i,.tr[aria-pressed=true] em{color:#0a2a25}
 #toast{background:var(--ink);font-size:17px;padding:14px 24px;border-radius:28px}
+#rq{font-size:30px;font-weight:200;color:var(--peach);margin:0 0 6px}.rl{display:flex;justify-content:space-between;color:var(--dim);font-size:15px}
+#rg{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(rgba(243,241,231,.24),rgba(243,241,231,.24)) center/100% 6px no-repeat;touch-action:none}#rg::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:15px;background:var(--ink)}
+#dif{position:absolute;left:12px;bottom:12px;z-index:3;min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:#0a2a25;font-size:15px;font-weight:600}
 .ct b{font-size:26px;font-weight:600}.cb button{border-radius:26px;min-height:52px;padding:0 20px;font-weight:400;font-size:16px}
 @media(max-width:559px),(max-width:900px) and (min-height:501px){
 #tab{margin:6px 20px calc(12px + var(--giu));padding:6px;border:0;border-radius:36px;background:var(--ink)}
@@ -1397,6 +1400,16 @@ function scelta(x){
  const q=x[0],t=elenco(q)[+x.slice(1)];if(q==='q'){if(t)t.set()}else if(q==='a'){if(t){t.set();prA=t.n;save('audio',prA)}}else{noSub();if(t)t.set();prS=t?t.n:'';save('sub',prS);okS=true}
  ctl()}
 setInterval(ctl,700);
+/* ---------- spostarsi nella diretta: quanto si può tornare indietro lo decide il canale ---------- */
+const durata=s=>{s=Math.max(0,Math.round(s));return s<100?s+' secondi':s<5400?Math.round(s/60)+' minuti':String(Math.round(s/360)/10).replace('.',',')+' ore'};
+function finestra(){if(!hls||tvOn||!$('msg').hidden)return null;const l=hls.levels[hls.currentLevel<0?Math.max(0,hls.loadLevel):hls.currentLevel],d=l&&l.details,f=d&&d.fragments;if(!d||!d.live||!f.length)return null;const k=d.targetduration||6;return{a:f[0].start+k*1.5,z:f[f.length-1].end-k*3,t:v.currentTime}}
+let trasc=false;
+function diffe(){let e=$('dif');if(!e){$('pl').insertAdjacentHTML('beforeend','<button id="dif" hidden></button>');e=$('dif');e.onclick=x=>{x.stopPropagation();const w=finestra();if(w)v.currentTime=w.z;e.hidden=true}}
+ const w=finestra(),r=w?w.z-w.t:0,d=w?w.z-w.a:0;e.hidden=!(r>12);if(r>12)e.textContent=durata(r)+' fa. Torna in diretta';
+ const s=$('rig');if(!s)return;s.hidden=!(d>25);if(d>25&&!trasc){const i=$('rg');i.min=-Math.round(d);i.value=-Math.round(Math.max(0,r));$('rq').textContent=r>4?durata(r)+' fa':'Diretta';$('ri0').textContent=durata(d)+' fa'}}
+setInterval(diffe,700);
+document.addEventListener('input',e=>{if(e.target.id==='rg'){trasc=true;$('rq').textContent=+e.target.value>-4?'Diretta':durata(-e.target.value)+' fa'}});
+document.addEventListener('change',e=>{if(e.target.id!=='rg')return;trasc=false;const w=finestra();if(w)v.currentTime=Math.max(w.a,w.z+ +e.target.value);setTimeout(diffe,300)});
 
 /* ---------- sottotitoli automatici: riconoscimento vocale sul dispositivo (Vosk, italiano) ---------- */
 const VMOD=['https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip','https://huggingface.co/rhasspy/vosk-models/resolve/main/it/vosk-model-small-it-0.22.zip'];
@@ -1489,6 +1502,7 @@ function info(){const c=cur,e=$('info');if(!c){e.innerHTML='';return}riga();
  const p=now(c),t=Date.now(),nx=prog(c).filter(x=>x.s>t&&x.s<t+20*36e5),s=c.s[si]||c.s[0],l=c.m&&mie.find(x=>x.id===c.m);
  const row=(a,b)=>b?`<dt>${a}</dt><dd>${b}</dd>`:'',w=official(c);
  e.innerHTML=`<div><section>${p?`<div class="now"><div><h2>${esc(p.t)}</h2><p class="sub">${hm(p.s)}–${hm(p.f)}${meta(p)}</p>${p.st?`<p><b>${esc(p.st)}</b></p>`:''}<p>${esc(p.d||'')}</p></div>${safe(p.im)?`<img src="${esc(p.im)}" alt="">`:''}</div>`:`<h2>${esc(c.name)}</h2><p class="sub">${epgBusy&&!epgT?'Carico la guida TV…':'La guida TV non è disponibile per questo canale.'}</p>`}</section>
+ <section id="rig" hidden><h3>Torna indietro nella diretta</h3><p id="rq">Diretta</p><input id="rg" type="range" min="-60" max="0" step="1" value="0" aria-label="Torna indietro nella diretta"><div class="rl"><span id="ri0"></span><span>Diretta</span></div></section>
  ${largo()?'':seguono(nx)}<section><h3>Il canale</h3><dl>${row('Lista',l&&esc(l.n))}${row(c.m==='mondo'?'Paese':c.m?'Gruppo':'Genere',esc(c.m?c.i.a:kinds(c).join(', ')))}${row('Editore',esc((c.i.o||[]).join(', ')))}${c.m?'':row('Area',esc(c.i.a||(group(c)==='Locali'?'':'Nazionale')))}${row('In onda dal',esc(c.i.l))}${row('Sito',w?`<a href="${esc(w)}" target="_blank" rel="noopener">${esc(new URL(w).hostname)}</a>`:'')}${row('Immagine','<span id="ql">'+esc(qual()||s.res||'automatica')+'</span>')}${row('Flusso',`${si+1} di ${c.s.length}, da ${esc(s.src)}${s.geo?(c.m==='mondo'?', forse solo dal suo paese':', solo dall’Italia'):''}`)}</dl>
  ${c.s.length>1?'<p style="margin-top:14px"><button id="alt" class="s">Prova un altro flusso</button></p>':''}</section></div>${largo()?seguono(nx):''}`}
 const seguono=nx=>nx.length?`<section><h3>A seguire</h3>${nx.slice(0,14).map(x=>`<button class="pr" data-s="${x.s}"><span>${hm(x.s)}</span><span>${esc(x.t)}</span></button>`).join('')}</section>`:'<section></section>';

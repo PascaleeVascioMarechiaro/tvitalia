@@ -157,6 +157,25 @@ function suCue(d){var i,x,t=d.type==='captions'?'c'+String(d.track).replace(/\D/
  if(!subT||(t?t!==subT:subT.charAt(0)!=='s'))return;for(i=0;i<d.cues.length;i++){x=d.cues[i];if(x.endTime>v.currentTime)cues.push({a:x.startTime,z:x.endTime,t:String(x.text||'')})}if(cues.length>400)cues=cues.slice(-300)}
 setInterval(function(){preferenze();if(!subT)return;var t=v.currentTime,o=[],i,x,k={};for(i=cues.length-1;i>=0;i--){x=cues[i];if(x.z<t-5)cues.splice(i,1);else if(x.a<=t&&x.z>t&&!k[x.t]){k[x.t]=1;o.unshift(x.t)}}
  x=esc(o.slice(-2).join('\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ')).replace(/\n/g,'<br>');if(x!==subH){subH=x;$('sub').innerHTML=x?'<span>'+x+'</span>':'';show('sub',!!x)}},200);
+/* ---- spostarsi nella diretta: quanto si puo' tornare indietro lo decide il canale ---- */
+function durata(s){s=Math.max(0,Math.round(s));return s<100?s+' secondi':s<5400?Math.round(s/60)+' minuti':String(Math.round(s/360)/10).replace('.',',')+' ore'}
+function orologio(s){s=Math.max(0,Math.round(s));var o=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return(o?o+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x}
+/* a: il punto piu' vecchio, z: la diretta, t: dove siamo */
+function finestra(){try{if(!h||!motore)return null;if(h.tempo)return h.tempo();var l=h.levels[h.currentLevel<0?Math.max(0,h.loadLevel):h.currentLevel],d=l&&l.details,f=d&&d.fragments,k;if(!d||!d.live||!f.length)return null;k=d.targetduration||6;
+ return{a:f[0].start+k*1.5,z:f[f.length-1].start+f[f.length-1].duration-k*3,t:v.currentTime}}catch(e){return null}}
+function spostaA(x){try{if(h.sposta)h.sposta(x);else{h.config.liveMaxLatencyDurationCount=1e6;v.currentTime=x}ultimo=Date.now()+8000;cues=[]}catch(e){nota('sposta: '+e.message)}}
+function inDiretta(){try{if(h.sposta)h.sposta(-1);else{var w=finestra();if(w)v.currentTime=w.z;h.config.liveMaxLatencyDurationCount=12}ultimo=Date.now()+8000;cues=[]}catch(e){}toast('In diretta')}
+var tmpR=0,tmpP=0,tmpT=0,tmpC=0,tmpN=0,tmpU=0;
+function apriTempo(){var w=finestra();if(!w)return;chiudi();aperto='tempo';tmpP=0;tmpR=Math.max(0,w.z-w.t);disTempo();show('tmp',1);riposo()}
+function riposo(){clearTimeout(tmpC);tmpC=setTimeout(function(){if(aperto==='tempo')chiudi()},12000)}
+function disTempo(){var w=finestra();if(!w)return;var d=Math.max(1,w.z-w.a),r=Math.min(d,tmpP?tmpR:Math.max(0,w.z-w.t)),live=r<4;$('td').innerHTML=live?'Diretta':'\u2013'+orologio(r);$('tt').innerHTML=esc(cur.name);
+ $('ti').innerHTML=live?'Freccia sinistra per tornare indietro':'Alle '+hm(Date.now()-r*1000)+'. Freccia gi\u00f9 per tornare in diretta';$('ta').innerHTML=durata(d)+' fa';$('tf').style.width=$('tk').style.left=(100-r/d*100)+'%'}
+/* tenendo premuto i passi si allungano; il salto parte quando ci si ferma */
+function passoTempo(s){var w=finestra();if(!w)return;var d=w.z-w.a,n=Date.now();tmpN=n-tmpU<350?tmpN+1:0;tmpU=n;if(!tmpP)tmpR=Math.max(0,w.z-w.t);tmpP=1;tmpR=Math.max(0,Math.min(d,tmpR-s*(d<150?5:d<1800?15:60)*(tmpN>24?4:tmpN>8?2:1)));disTempo();riposo();
+ clearTimeout(tmpT);tmpT=setTimeout(function(){var y=finestra();tmpP=0;if(y&&aperto==='tempo'){if(tmpR<4)inDiretta();else spostaA(Math.max(y.a,y.z-tmpR))}},650)}
+setInterval(function(){if(aperto==='tempo'&&!tmpP)disTempo()},500);
+function lettoreNuovo(){chiudi();toast('Scarico il lettore nuovo. Poi premi Installa');NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-5.apk')}
+window.NATI=function(n){if(n===-1&&aperto!=='tempo')return;if(n>0)toast('Lettore non installato. Riprova dalle opzioni')};
 var oz=0,OL=[];
 function apriOpz(){if(!cur)return;chiudi();aperto='opz';oz=-1;disOpz();show('opz',1)}
 function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;OL=[];
@@ -167,21 +186,25 @@ function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;
  sez('Sottotitoli',s.length?'':'Questo canale non li trasmette');if(s.length){voce('No',!subT,function(){mettiS(null);prS='';okS=true;save('sub','')});for(i=0;i<s.length;i++)(function(t){voce(t.n,t.on,function(){mettiS(t);prS=t.n;okS=true;save('sub',prS)})})(s[i])}
  sez('Qualit\u00e0',l.length<2?'Questo canale trasmette una sola qualit\u00e0':'');function q(k){return function(){prQ=k;if(h)h.currentLevel=quale()}}
  if(l.length>1){voce('Automatica'+(prQ==='auto'&&v.videoHeight?' (ora '+clQ(v.videoHeight)+')':''),prQ==='auto',q('auto'));voce('Massima'+(l[0].h?' ('+clQ(l[0].h)+')':'')+', solo per ora',prQ==='max',q('max'));x=quale();for(i=0;i<l.length;i++)if(l[i].h&&!f[l[i].h]){f[l[i].h]=1;voce(clQ(l[i].h)+', '+l[i].h+'p',!/^(max|auto)$/.test(prQ)&&(function(){for(var j=0;j<l.length;j++)if(l[j].i===x)return l[j].h===l[i].h})(),q(String(l[i].h)))}}
+ var w=finestra(),d=w?w.z-w.a:0,re=w?w.z-w.t:0;
+ if(d>25){sez('Diretta',re>12?'Stai guardando con '+durata(re)+' di ritardo':'');voce('Torna indietro, fino a '+durata(d),false,apriTempo);if(re>12)voce('Torna in diretta',false,function(){inDiretta();chiudi()})}
+ else if(window.NAT&&!NAT.sposta&&NAT.installa&&motore){sez('Diretta','Per tornare indietro nella diretta serve il lettore nuovo');voce('Installa il lettore nuovo',false,lettoreNuovo)}
  H+='<div class="ob">Versione '+(window.TVI_V||'')+'</div>';
  $('oz').innerHTML=H;$('ozt').innerHTML=esc(cur.name);var e=$('oz').querySelector('.f');$('oz').scrollTop=e?Math.max(0,e.offsetTop-420):0}
 
 /* ---- schermo ---- */
 var mondoE=0,aperto='',col='li',gi=0,sel=0,L=[],barT=0,tT=0,gs=0;
 function toast(s){$('toast').innerHTML=esc(s);show('toast',1);clearTimeout(tT);tT=setTimeout(function(){show('toast',0)},5000)}
-function chiudi(){aperto='';show('pan',0);show('gui',0);show('opz',0);show('bar',0);clearTimeout(barT)}
+function chiudi(){aperto='';show('pan',0);show('gui',0);show('opz',0);show('tmp',0);show('bar',0);clearTimeout(barT)}
 var fpsN=0,fpsT=0;
 /* risoluzione dal video, fps contati nei pezzi ricevuti (o dichiarati dal canale), velocita' dichiarata */
 function qualita(){var o=[],l=null,f=0;try{if(motore&&h){l=h.levels&&h.levels[h.currentLevel];if(v.videoHeight)o.push(v.videoWidth+'\u00d7'+v.videoHeight);
   f=fpsT?fpsN/fpsT:(l&&l.attrs?parseFloat(l.attrs['FRAME-RATE'])||0:0);if(f>1)o.push(Math.round(f)+' fps');if(l&&l.bitrate)o.push((l.bitrate/1e6).toFixed(1).replace('.',',')+' Mb/s')}}catch(e){}
+ var w=finestra(),re=w?w.z-w.t:0;if(re>12)o.unshift('In differita di '+durata(re));
  $('qual').innerHTML=o.join(' &middot; ')}
 setInterval(function(){if(aperto==='bar')qualita()},700);
 function barra(){qualita();var p=prog(cur),i=ora(cur),t=Date.now();$('bar').className=cur.num?'n'+String(cur.num).length:'';$('bn').innerHTML=(cur.num?'<i>'+cur.num+'</i>':'')+'<span>'+esc(cur.name)+(cur.p?', '+esc(nomeP(cur.p)):'')+(fav[cur.k]?'  \u2605':'')+'</span>';$('ora').innerHTML=hm(t);
- if(i<0){$('bt').innerHTML='In diretta';$('bf').style.width='0';$('bx').innerHTML=cur.p?'':guidaOk?'Programmi non disponibili per questo canale':'Carico i programmi\u2026';return}
+ if(i<0){var w0=finestra();$('bt').innerHTML=w0&&w0.z-w0.t>12?'In differita':'In diretta';$('bf').style.width='0';$('bx').innerHTML=cur.p?'':guidaOk?'Programmi non disponibili per questo canale':'Carico i programmi\u2026';return}
  $('bt').innerHTML=esc(p[i].t);$('bf').style.width=((t-p[i].s)/(p[i].f-p[i].s)*100)+'%';
  $('bx').innerHTML=hm(p[i].s)+' \u2013 '+hm(p[i].f)+(p[i+1]?'. Dopo: '+esc(p[i+1].t):'')}
 function apriBarra(){if(!cur)return;chiudi();aperto='bar';barra();show('bar',1);barT=setTimeout(function(){if(aperto==='bar')chiudi()},5000)}
@@ -211,7 +234,7 @@ var cifre='',nT=0;
 function cifra(n){cifre=(cifre+n).slice(-3);$('num').innerHTML=cifre;show('num',1);clearTimeout(nT);nT=setTimeout(function(){var n=+cifre,i,c=null;cifre='';show('num',0);
  for(i=0;i<C.length;i++)if(C[i].num===n&&(!c||(spento(c)&&!spento(C[i]))))c=C[i];if(c){chiudi();vai(c)}else toast('Nessun canale con il numero '+n)},1500)}
 function ok(){if(aperto==='pan'){if(col==='gr'){col='li';sel=0;disegna()}else if(L[sel]&&L[sel].paese){paese=L[sel].paese;sel=0;L=[];disegna()}else if(L[sel]){var c=L[sel];chiudi();if(c!==cur||!motore)vai(c);else apriBarra()}}
- else if(aperto==='gui')chiudi();else if(aperto==='opz'){if(OL[oz]){OL[oz]();setTimeout(disOpz,120)}}else if(aperto==='bar')apriOpz();else apriBarra()}
+ else if(aperto==='gui')chiudi();else if(aperto==='opz'){if(OL[oz]){OL[oz]();setTimeout(function(){if(aperto==='opz')disOpz()},120)}}else if(aperto==='tempo')chiudi();else if(aperto==='bar')apriOpz();else apriBarra()}
 function suPaesi(){var p='p:'+paese,i;paese='';L=lista('Mondo');sel=0;for(i=0;i<L.length;i++)if(L[i].k===p)sel=i;disegna()}
 function muovi(d){if(col==='gr'){paese='';gi=(gi+d+GRUPPI.length)%GRUPPI.length;sel=0;L=[]}else if(L.length)sel=(sel+d+L.length)%L.length;disegna()}
 var okT=0,okGiu=false,okLungo=false;
@@ -220,8 +243,9 @@ document.addEventListener('keydown',function(e){var k=e.keyCode;
  if(k>=48&&k<=57){cifra(k-48);return}
  if(k>=96&&k<=105){cifra(k-96);return}
  var usato=true;
- if(k===38||k===40){var d=k===38?-1:1;if(aperto==='pan')muovi(d);else if(aperto==='gui'){gs+=d;disGui()}else if(aperto==='opz'){if(OL.length)oz=(oz+d+OL.length)%OL.length;disOpz()}else salta(d)}
+ if(k===38||k===40){var d=k===38?-1:1;if(aperto==='pan')muovi(d);else if(aperto==='gui'){gs+=d;disGui()}else if(aperto==='opz'){if(OL.length)oz=(oz+d+OL.length)%OL.length;disOpz()}else if(aperto==='tempo'){if(d>0){clearTimeout(tmpT);tmpP=0;inDiretta();riposo()}}else salta(d)}
  else if(k===427)salta(1);else if(k===428)salta(-1);
+ else if(aperto==='tempo'&&(k===37||k===39))passoTempo(k===37?-1:1);
  else if(k===37){if(aperto==='pan'){if(col==='li'&&GRUPPI[gi]==='Mondo'&&paese)suPaesi();else{col='gr';disegna()}}else if(aperto==='gui'||aperto==='opz')chiudi();else apriPan()}
  else if(k===39){if(aperto==='pan'){if(col==='gr'){col='li';disegna()}else chiudi()}else if(aperto!=='gui'&&aperto!=='opz')apriGui()}
  else if(k===10073)apriPan();else if(k===457)apriBarra();else if(k===458)apriGui();
