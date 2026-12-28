@@ -77,6 +77,7 @@ public class Principale extends Activity implements Player.Listener {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Rete.prepara(this);
+        ascoltaSchermo();
         base = new FrameLayout(this);
         base.setBackgroundColor(0xff000000);
         setContentView(base);
@@ -171,6 +172,19 @@ public class Principale extends Activity implements Player.Listener {
         js("window.NATI&&NATI(" + e + ",'')");
     }
 
+    /** Vero quando l'app e' sullo schermo. */
+    static volatile boolean davanti;
+    private static boolean ascolta;
+    /** Se il box esce dallo standby mentre l'app e' ancora in memoria, torna davanti. */
+    private void ascoltaSchermo() {
+        if (ascolta) return;
+        ascolta = true;
+        final android.content.Context a = getApplicationContext();
+        a.registerReceiver(new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context c, android.content.Intent i) { if (!davanti && Avvio.acceso(a)) Avvio.apri(a); }
+        }, new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON));
+    }
+
     /** Comandi che arrivano dalla pagina. */
     private class Ponte {
         @JavascriptInterface public int versione() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; } }
@@ -180,6 +194,27 @@ public class Principale extends Activity implements Player.Listener {
         @JavascriptInterface public void ferma() { h.post(new Runnable() { public void run() { Principale.this.ferma(); } }); }
         @JavascriptInterface public void traccia(final String tipo, final int i) { h.post(new Runnable() { public void run() { scegli(tipo, i); } }); }
         @JavascriptInterface public void esci() { h.post(new Runnable() { public void run() { finish(); } }); }
+        /** "cavo", "wifi 0-4", "altro" oppure "niente". */
+        @JavascriptInterface public String rete() {
+            try {
+                android.net.NetworkInfo n = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
+                if (n == null || !n.isConnected()) return "niente";
+                if (n.getType() == android.net.ConnectivityManager.TYPE_ETHERNET) return "cavo";
+                if (n.getType() != android.net.ConnectivityManager.TYPE_WIFI) return "altro";
+                int l = 4;
+                try { l = android.net.wifi.WifiManager.calculateSignalLevel(((android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).getConnectionInfo().getRssi(), 5); } catch (Exception e) { /* solo il tipo */ }
+                return "wifi " + l;
+            } catch (Exception e) { return ""; }
+        }
+        /** 0 spento, 1 acceso, 2 acceso ma manca il permesso. */
+        @JavascriptInterface public int avvio() { return !Avvio.acceso(Principale.this) ? 0 : Avvio.permesso(Principale.this) ? 1 : 2; }
+        @JavascriptInterface public void impostaAvvio(boolean si) { Avvio.memoria(Principale.this).edit().putBoolean("si", si).commit(); }
+        @JavascriptInterface public boolean chiediPermesso() {
+            android.net.Uri u = android.net.Uri.parse("package:" + getPackageName());
+            String[] az = {android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS};
+            for (String x : az) try { startActivity(new android.content.Intent(x, u)); return true; } catch (Exception e) { /* questa schermata sul box non c'e' */ }
+            return false;
+        }
         @JavascriptInterface public String box() {
             Display.Mode m = Build.VERSION.SDK_INT >= 23 ? getWindowManager().getDefaultDisplay().getMode() : null;
             return Build.MODEL + ", Android " + Build.VERSION.RELEASE + (m == null ? "" : ", uscita " + m.getPhysicalWidth() + "\u00d7" + m.getPhysicalHeight() + " a " + Math.round(m.getRefreshRate()) + " Hz") + ", fotogrammi persi " + persi;
@@ -211,7 +246,11 @@ public class Principale extends Activity implements Player.Listener {
         audio.clear(); video.clear(); testi.clear(); testo = "";
         t = 0; resi = persi = resiPrima = fpsResi = 0; fps = 0; fpsDa = 0; modoFps = 0; ultimo = SystemClock.elapsedRealtime();
         p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon().clearOverrides().clearViewportSizeConstraints().setMaxVideoSize(larga(), Integer.MAX_VALUE).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).setPreferredAudioLanguage("it").build());
-        p.setMediaItem(new MediaItem.Builder().setUri(u).setMimeType(MimeTypes.APPLICATION_M3U8).build());
+        // le radio mp3 e aac arrivano con #radio in fondo: il formato lo riconosce il lettore
+        boolean radio = u.endsWith("#radio");
+        MediaItem.Builder mi = new MediaItem.Builder().setUri(radio ? u.substring(0, u.length() - 6) : u);
+        if (!radio) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
+        p.setMediaItem(mi.build());
         p.setPlayWhenReady(true);
         p.prepare();
         h.removeCallbacks(giro);
@@ -357,10 +396,12 @@ public class Principale extends Activity implements Player.Listener {
     @Override public void onWindowFocusChanged(boolean si) { super.onWindowFocusChanged(si); if (si) intero(); }
     @Override protected void onStart() {
         super.onStart();
+        davanti = true;
         attivo = true; intero();
         if (web != null) { web.onResume(); js("NATV(1)"); }
     }
     @Override protected void onStop() {
+        davanti = false;
         attivo = false;
         js("NATV(0)");
         ferma();

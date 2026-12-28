@@ -1,9 +1,10 @@
 import shutil
 import os; os.chdir(os.path.dirname(os.path.abspath(__file__))); S='../tv/'; D='assets/tv/'; os.makedirs(D,exist_ok=True)
-s=open(S+'app.js',encoding='utf8').read().replace("BASE=''","BASE=location.origin||'https://tvitalia.local'")
+s=open(S+'app.js',encoding='utf8').read()
 def R(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
 R("var v=$('v'),h=null","var v=window.NATVID,h=null")
+R("try{x.open('GET',u,true);x.responseType='arraybuffer'","try{x.open('GET','/get?u='+encodeURIComponent(u),true);x.responseType='arraybuffer'")
 R("try{x.open('GET',u,true);x.send()}catch(e){f(String(e))}}","try{x.open('GET','/get?u='+encodeURIComponent(u),true);x.send()}catch(e){f(String(e))}}")
 R("try{x.open('GET',u,true);x.send()}catch(e){f(null)}}","try{x.open('GET','/get?s=1&u='+encodeURIComponent(u),true);x.send()}catch(e){f(null)}}")
 # i primi tre caratteri della risposta sono l'esito: la rete lavora fuori dal filo che muove l'interfaccia
@@ -11,16 +12,13 @@ R("if(x.status>=200&&x.status<300)f(null,x.responseText);else f('HTTP '+x.status
 R("if(x.readyState>=2&&x.status)f(x.status<400)","if(x.readyState===4&&x.status)f(+(x.responseText||'502')<400)")
 R("function dire(s){","function dire(s){show('nero',!!s);")
 # su un box lento il controllo dei canali non deve disturbare il video: uno alla volta, solo i nazionali
-R("n=0,vivi=3;for(i=0;i<C.length;i++)if(!vivo[C[i].k]||Date.now()-vivo[C[i].k]>2*36e5||C[i].g!=='Locali')q.push(C[i]);","n=0,vivi=1;for(i=0;i<C.length;i++)if(C[i].g!=='Locali'&&C[i]!==cur)q.push(C[i]);")
-R("flusso(c.s[j].url,c.g!=='Locali',function","flusso(c.s[j].url,false,function"); R("setTimeout(uno,60)","setTimeout(uno,1500)"); R("for(i=0;i<3;i++)uno()}","uno()}")
-R("setTimeout(guida,8000);setTimeout(controlla,15000);","setTimeout(guida,12000);setTimeout(controlla,90000);")
 R("else if(k===405)sposta(-0.1);else if(k===406)sposta(0.1);","")
 R("else if(prima)vai(prima);else esci()}","else if(Date.now()-viaT<3000)esci();else{viaT=Date.now();toast('Premi ancora Indietro per uscire')}}")
 R("var okT=0,","var viaT=0,okT=0,")
 R("function esci(){try{ferma();tizen.application.getCurrentApplication().exit()}catch(e){}}","function esci(){ferma();NAT.esci()}")
 i=s.index("var T=['0','1'"); j=s.index("function vis(){"); s=s[:i]+s[j:]
 R("window.TVI={","window.TVI={testo:function(t){cues=t?[{a:-1,z:1e12,t:t}]:[]},vita:function(si){if(!si)ferma();else if(cur&&!motore){tentati=0;avvia(si&&0)}},")
-R("+quando()+'</div>'","+quando()+'. '+esc(NAT.box())+'</div>'")
+R("+quando()+'<br>'","+quando()+'. '+esc(NAT.box())+'<br>'")
 # mouse o telecomando a puntatore
 R("applica();cur=trova(","""document.addEventListener('click',function(e){var x=e.target,n,i,p;if(aperto==='pan'){while(x&&x.parentNode&&x.parentNode.id!=='gr'&&!(x.className&&/(^| )r( |$)/.test(x.className)))x=x.parentNode;if(!x||!x.parentNode)return chiudi();
  p=x.parentNode;if(p.id==='gr'){for(i=0;i<p.children.length;i++)if(p.children[i]===x){gi=i;paese='';sel=0;L=[];col='li';disegna()}return}
