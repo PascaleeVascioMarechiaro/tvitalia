@@ -141,7 +141,7 @@ function fallito(){var c=cur;prQ='auto';if(++tentati<c.s.length)return avvia((si
 setInterval(function(){if(motore&&cur&&$('msg').style.display!=='block'&&Date.now()-ultimo>15000){nota('fermo');prQ='auto';toast('Segnale fermo: ricollego');avvia(si)}},5000);
 /* per la manutenzione dal PC */
 function sposta(d){if(!cur)return;var s=Math.round(((sfas[cur.k]||0)+d)*10)/10;if(s)sfas[cur.k]=s;else delete sfas[cur.k];save('sfas',sfas);toast('Audio '+(s?(s<0?'anticipato di ':'ritardato di ')+String(Math.abs(s)).replace('.',',')+' s':'normale'));clearTimeout(sT);sT=setTimeout(function(){tentati=0;avvia(si)},1500)}
-window.TVI={mondo:function(){return W},tracce:function(){return[tracceA(),tracceS(),livelli()]},cues:function(){return cues},passi:function(){return passi},qualita:function(){qualita();return $('qual').textContent},controllo:function(){var a=0,b=0,i;for(i=0;i<C.length;i++){if(morto(C[i]))a++;else if(vivo[C[i].k])b++}return'vivi '+b+' morti '+a+' in corso '+ckOn},morto:morto,cred:false,sposta:sposta,sfas:sfas,vai:function(n){for(var i=0;i<C.length;i++)if(C[i].name.toLowerCase()===n.toLowerCase()){chiudi();vai(C[i]);return C[i].name}return'non trovato'},hls:function(){return h},diario:function(){return diario},canali:function(){return C},epg:function(){return epg},cur:function(){return cur}};
+window.TVI={versione:versione,mondo:function(){return W},tracce:function(){return[tracceA(),tracceS(),livelli()]},cues:function(){return cues},passi:function(){return passi},qualita:function(){qualita();return $('qual').textContent},controllo:function(){var a=0,b=0,i;for(i=0;i<C.length;i++){if(morto(C[i]))a++;else if(vivo[C[i].k])b++}return'vivi '+b+' morti '+a+' in corso '+ckOn},morto:morto,cred:false,sposta:sposta,sfas:sfas,vai:function(n){for(var i=0;i<C.length;i++)if(C[i].name.toLowerCase()===n.toLowerCase()){chiudi();vai(C[i]);return C[i].name}return'non trovato'},hls:function(){return h},diario:function(){return diario},canali:function(){return C},epg:function(){return epg},cur:function(){return cur}};
 
 /* ---- audio, sottotitoli e qualita' ---- */
 var LING={it:'Italiano',ita:'Italiano',en:'Inglese',eng:'Inglese',de:'Tedesco',deu:'Tedesco',ger:'Tedesco',fr:'Francese',fra:'Francese',fre:'Francese',es:'Spagnolo',spa:'Spagnolo',pt:'Portoghese',por:'Portoghese',ru:'Russo',rus:'Russo',ar:'Arabo',ara:'Arabo',ro:'Rumeno',ron:'Rumeno',rum:'Rumeno',sl:'Sloveno',slv:'Sloveno',zh:'Cinese',zho:'Cinese',ja:'Giapponese',jpn:'Giapponese',el:'Greco',pl:'Polacco',uk:'Ucraino',sq:'Albanese',tr:'Turco',hu:'Ungherese'},
@@ -191,12 +191,25 @@ function quando(){var t=load('versd',0),d=new Date(t);return t?', aggiornata il 
 /* tasto Aggiorna: programma dell'app, elenco dei canali e guida, e dice com'e' andata */
 var agg=0;
 function memo(k){try{return JSON.parse(localStorage.getItem('tvi.agg.'+k))}catch(e){return null}}
+var CASA=window.TVI_CASA||'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/',MIA=window.NAT?'box':'samsung',agT=0;
+/* l'indirizzo api risponde fresco, l'altro puo' restare indietro di 5 minuti: si usa il primo e si ripiega sul secondo */
+function versione(cb){function leggi(t){try{return JSON.parse(t)[MIA]||null}catch(e){return null}}function vecchia(){get(CASA+'versione.json?'+Date.now(),15000,function(e,t){cb(e?null:leggi(t))})}
+ if(window.TVI_CASA)return vecchia();get('https://api.github.com/repos/PascaleeVascioMarechiaro/tvitalia/contents/versione.json?ref=main',12000,function(e,t){var x=null;try{x=e?null:leggi(atob(JSON.parse(t).content.replace(/\s/g,'')))}catch(e2){}if(x)cb(x);else vecchia()})}
+function impronta(t){var a=1,b=0,i;for(i=0;i<t.length;i++){a=(a+t.charCodeAt(i))%65521;b=(b+a)%65521}return b+'.'+a}
+function scrivi(k,x){try{localStorage.setItem('tvi.agg.'+k,JSON.stringify(x));return true}catch(e){return false}}
+/* scarica la versione x e la lascia pronta per la riapertura, con quella di adesso come riserva */
+function prendi(x,cb){get(CASA+x.f,60000,function(e,t){if(e||t.length!==x.n||impronta(t)!==x.a)return cb(false);var o=memo('ora');if(o&&o.v===(window.TVI_V||0)&&memo('ok')===o.v&&!scrivi('prec',o))try{localStorage.removeItem('tvi.agg.prec')}catch(e2){}
+  if(!scrivi('ora',{v:x.v,t:t})){try{localStorage.removeItem('tvi.agg.prec')}catch(e3){}if(!scrivi('ora',{v:x.v,t:t}))return cb(false)}cb(true)})}
+function daPrendere(x){return x&&x.v>(window.TVI_V||0)&&memo('rotta')!==x.v}
+/* controllo silenzioso: ogni 5 minuti e quando si torna sull'app */
+function sveglio(){if(agg||Date.now()-agT<6e4)return;agT=Date.now();versione(function(x){if(agg||!daPrendere(x))return;agg=1;prendi(x,function(si){agg=0;if(si&&x.subito&&!spostato&&(!aperto||aperto==='bar'))location.reload()})})}
+setTimeout(sveglio,12000);setInterval(sveglio,3e5);
+function sveglia(){if(!document.hidden&&!document.webkitHidden)setTimeout(sveglio,4000)}document.addEventListener('visibilitychange',sveglia);document.addEventListener('webkitvisibilitychange',sveglia);
 function aggiornaTutto(){if(agg)return;agg=1;toast('Controllo gli aggiornamenti\u2026');aggiorna();guida();var V=window.TVI_V||0;
  function fine(s){agg=0;toast(s);if(aperto==='opz')disOpz()}
- get((window.TVI_CASA||'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/')+'versione.json?'+Date.now(),15000,function(e,t){var x=null,n=0;try{x=JSON.parse(t)[window.NAT?'box':'samsung']}catch(e2){}
-  if(!x)return fine('Non riesco a controllare. Verifica la connessione a internet');if(x.v<=V)return fine('Hai gi\u00e0 l\u2019ultima versione, la '+V+'. Aggiorno canali e guida');
-  if(memo('rotta')===x.v)return fine('La versione '+x.v+' qui non parte: resto sulla '+V);
-  toast('Trovata la versione '+x.v+', la scarico\u2026');if(window.TVI_CERCA)TVI_CERCA();(function guarda(){var o=memo('ora');if(o&&o.v>=x.v){toast('Fatto. Riapro l\u2019app');return setTimeout(function(){location.reload()},1200)}if(++n>60)return fine('Lo scaricamento non \u00e8 riuscito. Riprova tra poco');setTimeout(guarda,1000)})()})}
+ versione(function(x){if(!x)return fine('Non riesco a controllare. Verifica la connessione a internet');if(x.v<=V)return fine('Hai gi\u00e0 l\u2019ultima versione, la '+V+'. Aggiorno canali e guida');
+  if(!daPrendere(x))return fine('La versione '+x.v+' qui non parte: resto sulla '+V);toast('Trovata la versione '+x.v+', la scarico\u2026');
+  prendi(x,function(si){if(!si)return fine('Lo scaricamento non \u00e8 riuscito. Riprova tra poco');toast('Fatto. Riapro l\u2019app');setTimeout(function(){location.reload()},1200)})})}
 var oz=0,OL=[];
 function apriOpz(){if(!cur)return;chiudi();aperto='opz';oz=-1;disOpz();show('opz',1)}
 function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;OL=[];
