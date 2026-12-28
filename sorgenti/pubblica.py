@@ -15,7 +15,7 @@ def firma2(t):
     for i in range(0,len(q),2): a=(a+(q[i]|q[i+1]<<8))%65521; b=(b+a)%65521
     return f'{b}.{a}'
 def unisci(d,fuori=()):
-    x=L(d+'/index.html'); x=x.replace('<link rel="stylesheet" href="stile.css">','<style>'+L(d+'/stile.css')+'</style>')
+    x=L(d+'/index.html'); x=x.replace('<link rel="stylesheet" href="stile.css">','<style>'+L(Q+'/caratteri/titillium.css')+L(d+'/stile.css')+'</style>')
     def js(m):
         n=m[1]
         if n in fuori: return m[0]
@@ -23,7 +23,7 @@ def unisci(d,fuori=()):
         return '<script>'+t+'</script>'
     return re.sub(r'<script src="([a-z-]+\.js)"></script>',js,x)
 def pagina(p,v):
-    if p=='telefono': x=L(Q+'/telefono/pagina.html')
+    if p=='telefono': x=L(Q+'/telefono/pagina.html').replace('/*@CARATTERI@*/',L(Q+'/caratteri/titillium.css'))
     elif p=='samsung': x=unisci(Q+'/tv',('hls.js',))
     else:
         subprocess.run([sys.executable,Q+'/box/pagina.py'],check=True); x=unisci(Q+'/box/assets/tv')

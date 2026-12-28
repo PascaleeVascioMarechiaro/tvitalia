@@ -37,8 +37,6 @@ c=c.replace("html,body{width:1920px;height:1080px;overflow:hidden;background:#00
 assert 'transparent;' in c and '#nero' in c
 c+='''
 /* margine di sicurezza: molte TV tagliano i bordi */
-#pan,#gui,#opz{box-shadow:0 0 0 64px rgba(16,13,24,.94)}#gr{background:none}
-.ob{padding:30px 16px 0;font-size:22px;line-height:30px;color:#8f86a3}
 '''
 open(D+'stile.css','w',encoding='utf8').write(c)
 shutil.copy('nativo.js',D); [shutil.copy(S+f,D) for f in('dati.js','pako.js')]
