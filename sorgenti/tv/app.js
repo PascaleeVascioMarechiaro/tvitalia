@@ -163,8 +163,8 @@ function orologio(s){s=Math.max(0,Math.round(s));var o=Math.floor(s/3600),m=Math
 /* a: il punto piu' vecchio, z: la diretta, t: dove siamo */
 function finestra(){try{if(!h||!motore)return null;if(h.tempo)return h.tempo();var l=h.levels[h.currentLevel<0?Math.max(0,h.loadLevel):h.currentLevel],d=l&&l.details,f=d&&d.fragments,k;if(!d||!d.live||!f.length)return null;k=d.targetduration||6;
  return{a:f[0].start+k*1.5,z:f[f.length-1].start+f[f.length-1].duration-k*3,t:v.currentTime}}catch(e){return null}}
-function spostaA(x){try{if(h.sposta)h.sposta(x);else{h.config.liveMaxLatencyDurationCount=1e6;v.currentTime=x}ultimo=Date.now()+8000;cues=[]}catch(e){nota('sposta: '+e.message)}}
-function inDiretta(){try{if(h.sposta)h.sposta(-1);else{var w=finestra();if(w)v.currentTime=w.z;h.config.liveMaxLatencyDurationCount=12}ultimo=Date.now()+8000;cues=[]}catch(e){}toast('In diretta')}
+function spostaA(x){try{if(h.sposta)h.sposta(x);else{h.config.liveMaxLatencyDurationCount=1e6;v.currentTime=x}ultimo=Date.now()+15000;cues=[]}catch(e){nota('sposta: '+e.message)}}
+function inDiretta(){try{if(h.sposta)h.sposta(-1);else{var w=finestra();if(w)v.currentTime=w.z;h.config.liveMaxLatencyDurationCount=12}ultimo=Date.now()+15000;cues=[]}catch(e){}toast('In diretta')}
 var tmpR=0,tmpP=0,tmpT=0,tmpC=0,tmpN=0,tmpU=0;
 function apriTempo(){var w=finestra();if(!w)return;chiudi();aperto='tempo';tmpP=0;tmpR=Math.max(0,w.z-w.t);disTempo();show('tmp',1);riposo()}
 function riposo(){clearTimeout(tmpC);tmpC=setTimeout(function(){if(aperto==='tempo')chiudi()},12000)}
@@ -176,6 +176,8 @@ function passoTempo(s){var w=finestra();if(!w)return;var d=w.z-w.a,n=Date.now();
 setInterval(function(){if(aperto==='tempo'&&!tmpP)disTempo()},500);
 function lettoreNuovo(){chiudi();toast('Scarico il lettore nuovo. Poi premi Installa');NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-5.apk')}
 window.NATI=function(n){if(n===-1&&aperto!=='tempo')return;if(n>0)toast('Lettore non installato. Riprova dalle opzioni')};
+/* quando questo apparecchio ha preso la versione che sta usando */
+function quando(){var t=load('versd',0),d=new Date(t);return t?', aggiornata il '+d.getDate()+' '+'gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre'.split(',')[d.getMonth()]+' alle '+hm(t):''}
 var oz=0,OL=[];
 function apriOpz(){if(!cur)return;chiudi();aperto='opz';oz=-1;disOpz();show('opz',1)}
 function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;OL=[];
@@ -189,7 +191,7 @@ function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;
  var w=finestra(),d=w?w.z-w.a:0,re=w?w.z-w.t:0;
  if(d>25){sez('Diretta',re>12?'Stai guardando con '+durata(re)+' di ritardo':'');voce('Torna indietro, fino a '+durata(d),false,apriTempo);if(re>12)voce('Torna in diretta',false,function(){inDiretta();chiudi()})}
  else if(window.NAT&&!NAT.sposta&&NAT.installa&&motore){sez('Diretta','Per tornare indietro nella diretta serve il lettore nuovo');voce('Installa il lettore nuovo',false,lettoreNuovo)}
- H+='<div class="ob">Versione '+(window.TVI_V||'')+'</div>';
+ H+='<div class="ob">Versione '+(window.TVI_V||'')+quando()+'</div>';
  $('oz').innerHTML=H;$('ozt').innerHTML=esc(cur.name);var e=$('oz').querySelector('.f');$('oz').scrollTop=e?Math.max(0,e.offsetTop-420):0}
 
 /* ---- schermo ---- */
@@ -265,6 +267,6 @@ document.addEventListener('visibilitychange',vis);document.addEventListener('web
 setInterval(function(){aggiorna();if(Date.now()-ckT>2*36e5)controlla();if(Date.now()-guidaT>4*36e5)guida()},30*6e4);
 
 applica();cur=trova(load('last',''))||C[0];if(cur)vai(cur);
-(function(){var n=window.TVI_V||0,x=load('vers',2);if(n>x)setTimeout(function(){toast('TV Italia si \u00e8 aggiornata: versione '+n)},5000);if(n!==x)save('vers',n)})();
+(function(){var n=window.TVI_V||0,x=load('vers',2);if(n>x)setTimeout(function(){toast('TV Italia si \u00e8 aggiornata: versione '+n)},5000);if(n!==x){save('vers',n);save('versd',Date.now())}})();
 aggiorna();setTimeout(guida,8000);setTimeout(controlla,15000);setTimeout(function(){if(Date.now()-mondoT>12*36e5)mondo()},25000);
 })();

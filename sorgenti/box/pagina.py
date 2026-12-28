@@ -20,7 +20,7 @@ R("var okT=0,","var viaT=0,okT=0,")
 R("function esci(){try{ferma();tizen.application.getCurrentApplication().exit()}catch(e){}}","function esci(){ferma();NAT.esci()}")
 i=s.index("var T=['0','1'"); j=s.index("function vis(){"); s=s[:i]+s[j:]
 R("window.TVI={","window.TVI={testo:function(t){cues=t?[{a:-1,z:1e12,t:t}]:[]},vita:function(si){if(!si)ferma();else if(cur&&!motore){tentati=0;avvia(si&&0)}},")
-R("'+(window.TVI_V||'')+'</div>'","'+(window.TVI_V||'')+'. '+esc(NAT.box())+'</div>'")
+R("+quando()+'</div>'","+quando()+'. '+esc(NAT.box())+'</div>'")
 # mouse o telecomando a puntatore
 R("applica();cur=trova(","""document.addEventListener('click',function(e){var x=e.target,n,i,p;if(aperto==='pan'){while(x&&x.parentNode&&x.parentNode.id!=='gr'&&!(x.className&&/(^| )r( |$)/.test(x.className)))x=x.parentNode;if(!x||!x.parentNode)return chiudi();
  p=x.parentNode;if(p.id==='gr'){for(i=0;i<p.children.length;i++)if(p.children[i]===x){gi=i;paese='';sel=0;L=[];col='li';disegna()}return}
