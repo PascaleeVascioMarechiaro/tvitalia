@@ -172,7 +172,7 @@ function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;
 
 /* ---- schermo ---- */
 var mondoE=0,aperto='',col='li',gi=0,sel=0,L=[],barT=0,tT=0,gs=0;
-function toast(s){$('toast').innerHTML=esc(s);show('toast',1);clearTimeout(tT);tT=setTimeout(function(){show('toast',0)},3000)}
+function toast(s){$('toast').innerHTML=esc(s);show('toast',1);clearTimeout(tT);tT=setTimeout(function(){show('toast',0)},5000)}
 function chiudi(){aperto='';show('pan',0);show('gui',0);show('opz',0);show('bar',0);clearTimeout(barT)}
 var fpsN=0,fpsT=0;
 /* risoluzione dal video, fps contati nei pezzi ricevuti (o dichiarati dal canale), velocita' dichiarata */
@@ -235,5 +235,6 @@ document.addEventListener('visibilitychange',vis);document.addEventListener('web
 setInterval(function(){aggiorna();if(Date.now()-ckT>2*36e5)controlla();if(Date.now()-guidaT>4*36e5)guida()},30*6e4);
 
 applica();cur=trova(load('last',''))||C[0];if(cur)vai(cur);
+(function(){var n=window.TVI_V||0,x=load('vers',2);if(n>x)setTimeout(function(){toast('TV Italia si \u00e8 aggiornata: versione '+n)},5000);if(n!==x)save('vers',n)})();
 aggiorna();setTimeout(guida,8000);setTimeout(controlla,15000);setTimeout(function(){if(Date.now()-mondoT>12*36e5)mondo()},25000);
 })();
