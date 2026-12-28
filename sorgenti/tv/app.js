@@ -86,11 +86,14 @@ function controlla(){if(ckOn||!C.length)return;ckOn=true;ckT=Date.now();var q=[]
 function prog(c){return epg[c.k]||epg[c.nk]||[]}
 function ora(c,q){var p=prog(c),t=q||Date.now(),i;for(i=0;i<p.length;i++)if(p[i].s<=t&&p[i].f>t)return i;return-1}
 var guidaT=0,guidaOk=false;function guida(){guidaT=Date.now();var want={},i,w;for(i=0;i<C.length;i++){want[C[i].k]=1;want[C[i].nk]=1}
- try{w=new Worker('guida-worker.js')}catch(e){return}
- w.onmessage=function(ev){var d=ev.data,k,l;if(d.fine){guidaOk=true;w.terminate();return}if(!d.epg)return;
-  for(k in d.epg){if(!epg[k]||epg[k][epg[k].length-1].f<Date.now()+36e5)epg[k]=d.epg[k]}
-  if(aperto==='pan')disegna();if(aperto==='bar')barra()};
- w.postMessage({urls:EPG,want:want})}
+ var BASE='',w0=null,avuto=0;try{w=new Worker((window.URL||window.webkitURL).createObjectURL(new Blob([$('gw').textContent],{type:'text/javascript'})))}catch(e){try{w=new Worker('guida-worker.js');w0=1}catch(e2){return}}
+ w.onerror=function(){if(w0)return;w0=1;try{w=new Worker('guida-worker.js');w.onmessage=arriva;w.postMessage({urls:EPG,want:want,base:BASE})}catch(e){}};
+ w.onmessage=arriva;function arriva(ev){var d=ev.data,k,l;if(d.fine){try{w.terminate()}catch(e){}if(!avuto&&!w0)return w.onerror();guidaOk=true;return}if(!d.epg){if(d.err)nota('guida: '+d.err);return}for(k in d.epg){avuto=1;break}
+  for(k in d.epg)epg[k]=unisci(epg[k],d.epg[k]);
+  if(aperto==='pan')disegna();if(aperto==='bar')barra();if(aperto==='guida')disGuida()}
+ w.postMessage({urls:EPG,want:want,base:BASE})}
+/* la prima fonte ha i giorni vicini, la seconda allunga fino a una settimana */
+function unisci(a,b){if(!a||!a.length)return b;var z=a[a.length-1].f,o=a.slice(),i;for(i=0;i<b.length;i++)if(b[i].s>=z-6e4)o.push(b[i]);z=Date.now()-6*36e5;while(o.length&&o[0].f<z)o.shift();return o}
 
 /* ---- lettore: hls.js su Media Source. I lettori di serie della TV si bloccano quando l'audio e' separato dal video ---- */
 var v=$('v'),h=null,run=0,si=0,tm=0,rit=0,zt=0,motore='',ultimo=0,pos=0,tentati=0,rec=0,motivo='',diario=[],sfas=load('sfas',{}),sT=0;
@@ -204,7 +207,7 @@ function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;
 /* ---- schermo ---- */
 var mondoE=0,aperto='',col='li',gi=0,sel=0,L=[],barT=0,tT=0,gs=0;
 function toast(s){$('toast').innerHTML=esc(s);show('toast',1);clearTimeout(tT);tT=setTimeout(function(){show('toast',0)},5000)}
-function chiudi(){aperto='';show('pan',0);show('gui',0);show('opz',0);show('tmp',0);show('bar',0);clearTimeout(barT)}
+function chiudi(){aperto='';show('pan',0);show('gui',0);show('gv',0);show('opz',0);show('tmp',0);show('bar',0);clearTimeout(barT)}
 var fpsN=0,fpsT=0;
 /* risoluzione dal video, fps contati nei pezzi ricevuti (o dichiarati dal canale), velocita' dichiarata */
 function qualita(){var o=[],l=null,f=0;try{if(motore&&h){l=h.levels&&h.levels[h.currentLevel];if(v.videoHeight)o.push(v.videoWidth+'\u00d7'+v.videoHeight);
@@ -231,6 +234,28 @@ function dettaglio(){var c=col==='li'?L[sel]:null,p,o,h='';if(!c){$('det').inner
  if(c.paese)h='<div><h1>'+esc(c.name)+'</h1><p>'+c.n+(c.n===1?' canale gratuito':' canali gratuiti')+'</p></div>';
  else{p=prog(c);o=ora(c);h=(c.num?'<i>'+c.num+'</i>':'')+'<div><p class="q">'+esc(c.name)+'</p><h1>'+(o<0?(morto(c)?'Ora non disponibile':'In diretta'):esc(p[o].t))+'</h1>'+(o<0?(c.p?'<p>'+esc(nomeP(c.p))+'</p>':''):'<p>'+hm(p[o].s)+' \u2013 '+hm(p[o].f)+'</p>'+(p[o+1]?'<p>Dopo: '+esc(p[o+1].t)+'</p>':''))+'</div>'}
  $('det').innerHTML=h}
+/* ---- guida TV completa: canali in riga, ore in colonna, una settimana ---- */
+var GC=[],gv={t:0,r:0,x:0,d:-1},GW=9e6,GL=1500,GR=7,GIORNI=['Domenica','Luned\u00ec','Marted\u00ec','Mercoled\u00ec','Gioved\u00ec','Venerd\u00ec','Sabato'];
+function mezz(t){return Math.floor(t/18e5)*18e5}
+function giorno(t){var a=new Date(),b=new Date(t),n;a.setHours(12,0,0,0);b.setHours(12,0,0,0);n=Math.round((b-a)/864e5);return n===0?'Oggi':n===1?'Domani':n===-1?'Ieri':GIORNI[b.getDay()]+' '+b.getDate()}
+function giorni(){var o=[{n:'Adesso',t:Date.now()}],m=0,i,p,d;for(i=0;i<GC.length;i++){p=prog(GC[i]);m=Math.max(m,p[p.length-1].f)}
+ for(i=0;i<8;i++){d=new Date();d.setDate(d.getDate()+i);d.setHours(21,10,0,0);if(d.getTime()<Date.now())continue;if(d.getTime()>m)break;o.push({n:i===0?'Stasera':giorno(d.getTime()),t:d.getTime()})}return o}
+function alle(c,t){var p=prog(c),i;for(i=0;i<p.length;i++)if(p[i].f>t)return i;return p.length-1}
+function apriGuida(){var l=lista('Tutti'),i;GC=[];for(i=0;i<l.length;i++)if(prog(l[i]).length)GC.push(l[i]);if(!GC.length)return toast(guidaOk?'La guida TV ora non si scarica. Riprovo da solo':'Carico la guida TV, un momento\u2026');
+ chiudi();aperto='guida';gv={t:mezz(Date.now()),r:Math.max(0,GC.indexOf(cur)),x:Date.now(),d:-1};disGuida();show('gv',1)}
+function disGuida(){var c=GC[gv.r],p=prog(c),fi=alle(c,gv.x),q=p[fi],n=Date.now(),h='',i,j,a,l,s,f,G=giorni(),on=q.s<=n&&q.f>n,k0;if(q.f<=gv.t||q.s>=gv.t+GW)q=null;
+ h=!q?'<div id="g1">'+esc(c.name)+'</div><div id="g2">Programmi non ancora pubblicati per '+giorno(gv.t+36e5).toLowerCase()+'</div><div id="g4">'+hm(n)+'</div><div id="g5"></div><div id="g6">':'<div id="g1">'+esc(q.t)+'</div><div id="g2">'+(c.num?c.num+'  ':'')+esc(c.name)+', '+giorno(q.s).toLowerCase()+' '+hm(q.s)+' \u2013 '+hm(q.f)+(q.c?', '+esc(q.c.toLowerCase()):'')+'</div><div id="g3">'+(q.e?esc(q.e)+'. ':'')+esc(q.d||'')+'</div><div id="g4">'+hm(n)+'</div><div id="g5">'+(gv.d>=0?'Destra e sinistra: giorno. Gi\u00f9: programmi':on?'OK: guarda ora':q.f<=n?'Gi\u00e0 andato in onda':'Inizia '+giorno(q.s).toLowerCase()+' alle '+hm(q.s))+'</div><div id="g6">';
+ j=0;for(i=0;i<G.length;i++)if(gv.t+GW*.35>=G[i].t-6e5&&(i>0||gv.t<n+36e5))j=i;if(gv.t<=n&&gv.t+GW>n)j=0;for(i=0;i<G.length;i++)h+='<span class="'+(i===gv.d?'f':i===j?'on':'')+'">'+G[i].n+'</span>';h+='</div>';
+ for(i=0;i<5;i++)h+='<div class="gt" style="left:'+(348+i*GL/5)+'px">'+hm(gv.t+i*18e5)+'</div>';
+ a=Math.max(0,Math.min(gv.r-3,GC.length-GR));for(i=a;i<Math.min(a+GR,GC.length);i++){l=GC[i];h+='<div class="gr" style="top:'+(424+(i-a)*88)+'px"><i>'+(l.num||'')+'</i><em>'+esc(l.name)+'</em>';p=prog(l);k0=0;
+  for(j=alle(l,gv.t);j<p.length&&p[j].s<gv.t+GW;j++){if(p[j].f<=gv.t)continue;s=Math.max(0,(p[j].s-gv.t)/GW*GL);f=Math.min(GL,(p[j].f-gv.t)/GW*GL);if(f-s<14)continue;k0++;h+='<div class="gc'+(i===gv.r&&j===fi&&gv.d<0?' f':p[j].s<=n&&p[j].f>n?' on':'')+'" style="left:'+Math.round(348+s)+'px;width:'+Math.round(f-s-6)+'px">'+(f-s>70?'<b>'+esc(p[j].t)+'</b>'+(f-s>150?'<u>'+hm(p[j].s)+'</u>':''):'')+'</div>'}if(!k0)h+='<div class="gc no'+(i===gv.r&&gv.d<0?' f':'')+'" style="left:348px;width:'+(GL-6)+'px"><b>Programmi non ancora pubblicati</b></div>';h+='</div>'}
+ if(n>gv.t&&n<gv.t+GW)h='<div id="gn" style="left:'+Math.round(348+(n-gv.t)/GW*GL)+'px"></div>'+h;$('gv').innerHTML=h}
+function muoviGuida(dx,dy){var c=GC[gv.r],p=prog(c),G,i;
+ if(gv.d>=0){if(dx){G=giorni();gv.d=Math.max(0,Math.min(G.length-1,gv.d+dx));gv.x=G[gv.d].t;gv.t=mezz(gv.x)-(gv.d?18e5:0)}else if(dy>0)gv.d=-1;return disGuida()}
+ if(dy){if(gv.r+dy<0){gv.d=0;G=giorni();for(i=0;i<G.length;i++)if(gv.x>=G[i].t-6*36e5)gv.d=i;if(gv.x<Date.now()+36e5)gv.d=0}else gv.r=Math.min(GC.length-1,gv.r+dy);gv.x=Math.max(gv.x,gv.t+6e4);return disGuida()}
+ i=alle(c,gv.x);if(p[i].f<=gv.t&&dx<0)dx=0;i+=dx;if(i<0||i>=p.length)return;gv.x=p[i].s+6e4;if(p[i].s<gv.t){if(p[i].f>gv.t&&dx<0&&gv.t>p[i].s)gv.t=mezz(p[i].s)}if(p[i].f<=gv.t||p[i].s<gv.t)gv.t=mezz(p[i].s);if(p[i].s>=gv.t+GW-24e5)gv.t=mezz(p[i].s)-36e5;disGuida()}
+function okGuida(){if(gv.d>=0){gv.d=-1;return disGuida()}var c=GC[gv.r],q=prog(c)[alle(c,gv.x)],n=Date.now();if(q.f<=gv.t||q.s>=gv.t+GW)return;if(q.s<=n&&q.f>n){chiudi();if(c!==cur||!motore)vai(c);else apriBarra()}else toast(q.f<=n?'Questo programma \u00e8 gi\u00e0 finito':q.t+': '+giorno(q.s).toLowerCase()+' alle '+hm(q.s)+' su '+c.name)}
+setInterval(function(){if(aperto==='guida')disGuida()},6e4);
 function apriGui(){if(!cur)return;chiudi();aperto='gui';gs=Math.max(0,ora(cur));disGui();show('gui',1)}
 function disGui(){var p=prog(cur),h='',i,a,t=Date.now();$('gh').innerHTML=esc(cur.name);gs=Math.max(0,Math.min(gs,p.length-1));a=Math.max(0,Math.min(gs-3,p.length-GRIGHE));
  for(i=a;i<Math.min(a+GRIGHE,p.length);i++)h+='<div class="p'+(i===gs?' f':'')+'"><i>'+hm(p[i].s)+'</i><b>'+esc(p[i].t)+'</b><span>'+(p[i].s<=t&&p[i].f>t?'In onda, fino alle ':'Fino alle ')+hm(p[i].f)+'</span></div>';
@@ -243,7 +268,7 @@ var cifre='',nT=0;
 function cifra(n){cifre=(cifre+n).slice(-3);$('num').innerHTML=cifre;show('num',1);clearTimeout(nT);nT=setTimeout(function(){var n=+cifre,i,c=null;cifre='';show('num',0);
  for(i=0;i<C.length;i++)if(C[i].num===n&&(!c||(spento(c)&&!spento(C[i]))))c=C[i];if(c){chiudi();vai(c)}else toast('Nessun canale con il numero '+n)},1500)}
 function ok(){if(aperto==='pan'){if(col==='gr'){col='li';sel=0;disegna()}else if(L[sel]&&L[sel].paese){paese=L[sel].paese;sel=0;L=[];disegna()}else if(L[sel]){var c=L[sel];chiudi();if(c!==cur||!motore)vai(c);else apriBarra()}}
- else if(aperto==='gui')chiudi();else if(aperto==='opz'){if(OL[oz]){OL[oz]();setTimeout(function(){if(aperto==='opz')disOpz()},120)}}else if(aperto==='tempo')chiudi();else if(aperto==='bar')apriOpz();else apriBarra()}
+ else if(aperto==='guida')okGuida();else if(aperto==='gui')chiudi();else if(aperto==='opz'){if(OL[oz]){OL[oz]();setTimeout(function(){if(aperto==='opz')disOpz()},120)}}else if(aperto==='tempo')chiudi();else if(aperto==='bar')apriOpz();else apriBarra()}
 function suPaesi(){var p='p:'+paese,i;paese='';L=lista('Mondo');sel=0;for(i=0;i<L.length;i++)if(L[i].k===p)sel=i;disegna()}
 function muovi(d){if(col==='gr'){paese='';gi=(gi+d+GRUPPI.length)%GRUPPI.length;sel=0;L=[]}else if(L.length)sel=(sel+d+L.length)%L.length;disegna()}
 var okT=0,okGiu=false,okLungo=false;
@@ -252,12 +277,14 @@ document.addEventListener('keydown',function(e){var k=e.keyCode;
  if(k>=48&&k<=57){cifra(k-48);return}
  if(k>=96&&k<=105){cifra(k-96);return}
  var usato=true;
- if(k===38||k===40){var d=k===38?-1:1;if(aperto==='pan')muovi(d);else if(aperto==='gui'){gs+=d;disGui()}else if(aperto==='opz'){if(OL.length)oz=(oz+d+OL.length)%OL.length;disOpz()}else if(aperto==='tempo'){if(d>0){clearTimeout(tmpT);tmpP=0;inDiretta();riposo()}}else salta(d)}
+ if(k===38||k===40){var d=k===38?-1:1;if(aperto==='pan')muovi(d);else if(aperto==='guida')muoviGuida(0,d);else if(aperto==='gui'){gs+=d;disGui()}else if(aperto==='opz'){if(OL.length)oz=(oz+d+OL.length)%OL.length;disOpz()}else if(aperto==='tempo'){if(d>0){clearTimeout(tmpT);tmpP=0;inDiretta();riposo()}}else salta(d)}
+ else if((k===427||k===428)&&aperto==='guida'){gv.r=Math.max(0,Math.min(GC.length-1,gv.r+(k===427?GR:-GR)));disGuida()}
  else if(k===427)salta(1);else if(k===428)salta(-1);
+ else if(aperto==='guida'&&(k===37||k===39))muoviGuida(k===37?-1:1,0);
  else if(aperto==='tempo'&&(k===37||k===39))passoTempo(k===37?-1:1);
  else if(k===37){if(aperto==='pan'){if(col==='li'&&GRUPPI[gi]==='Mondo'&&paese)suPaesi();else{col='gr';disegna()}}else if(aperto==='gui'||aperto==='opz')chiudi();else apriPan()}
- else if(k===39){if(aperto==='pan'){if(col==='gr'){col='li';disegna()}else chiudi()}else if(aperto!=='gui'&&aperto!=='opz')apriGui()}
- else if(k===10073)apriPan();else if(k===457)apriBarra();else if(k===458)apriGui();
+ else if(k===39){if(aperto==='pan'){if(col==='gr'){col='li';disegna()}else chiudi()}else if(aperto!=='gui'&&aperto!=='opz')apriGuida()}
+ else if(k===10073)apriPan();else if(k===457)apriBarra();else if(k===458)aperto==='guida'?chiudi():apriGuida();
  else if(k===404||k===10135)aperto==='opz'?chiudi():apriOpz();
  else if(k===405)sposta(-0.1);else if(k===406)sposta(0.1);
  else if(k===403){if(!(aperto==='pan'&&col==='li'&&L[sel]&&L[sel].paese))preferito(aperto==='pan'&&col==='li'?L[sel]:cur)}

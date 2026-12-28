@@ -1,6 +1,6 @@
 import shutil
 import os; os.chdir(os.path.dirname(os.path.abspath(__file__))); S='../tv/'; D='assets/tv/'; os.makedirs(D,exist_ok=True)
-s=open(S+'app.js',encoding='utf8').read()
+s=open(S+'app.js',encoding='utf8').read().replace("BASE=''","BASE=location.origin||'https://tvitalia.local'")
 def R(a,b,n=1):
     global s; assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
 R("var v=$('v'),h=null","var v=window.NATVID,h=null")
@@ -28,7 +28,7 @@ R("applica();cur=trova(","""document.addEventListener('click',function(e){var x=
  else if(aperto==='opz'){n=$('oz').querySelectorAll('.o');for(i=0;i<n.length;i++)if(n[i]===x||n[i].contains(x)){oz=i;return ok()}chiudi()}else if(aperto==='bar')apriPan();else if(aperto)chiudi();else apriBarra()});
 applica();cur=trova(""")
 open(D+'app.js','w',encoding='utf8').write(s)
-w=open(S+'guida-worker.js',encoding='utf8').read(); a="x.open('GET',urls[i++],true)"; assert a in w; open(D+'guida-worker.js','w',encoding='utf8').write(w.replace(a,"x.open('GET','/get?u='+encodeURIComponent(urls[i++]),true)").replace("if(x.status===200&&x.response)postMessage({epg:leggi(x.response,want)})","if(x.status===200&&x.response&&x.response.byteLength>20)postMessage({epg:leggi(x.response.slice(3),want)})"))
+shutil.copy(S+'guida-worker.js',D)
 x=open(S+'index.html',encoding='utf8').read()
 for a,b in (('width=1920, user-scalable=no','width=2048, user-scalable=no'),('<script src="$WEBAPIS/webapis/webapis.js"></script>',''),('<video id="v"></video>','<div id="nero"></div>'),('src="hls.js"','src="nativo.js"')): assert a in x,a; x=x.replace(a,b)
 open(D+'index.html','w',encoding='utf8').write(x)

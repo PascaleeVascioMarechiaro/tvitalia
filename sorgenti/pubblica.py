@@ -21,6 +21,7 @@ def unisci(d,fuori=()):
         if n in fuori: return m[0]
         t=L(d+'/'+n); assert '</script' not in t.lower() and '<!--' not in t,n
         return '<script>'+t+'</script>'
+    x=x.replace('@GUIDA@',L(d+'/pako.js')+'\n'+L(d+'/guida-worker.js'))
     return re.sub(r'<script src="([a-z-]+\.js)"></script>',js,x)
 def pagina(p,v):
     if p=='telefono': x=L(Q+'/telefono/pagina.html').replace('/*@CARATTERI@*/',L(Q+'/caratteri/titillium.css'))
