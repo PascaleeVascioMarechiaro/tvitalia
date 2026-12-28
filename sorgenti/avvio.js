@@ -5,7 +5,8 @@ var P='@P@',V=@V@,DENTRO=@DENTRO@,VOCE=@VOCE@,CASA=window.TVI_CASA||'https://raw
 function L(k){try{return JSON.parse(localStorage.getItem('tvi.agg.'+k))}catch(e){return null}}
 function S(k,x){try{if(x===null)localStorage.removeItem('tvi.agg.'+k);else localStorage.setItem('tvi.agg.'+k,JSON.stringify(x));return true}catch(e){return false}}
 function buona(a){return !!(a&&a.v>V&&typeof a.t==='string'&&a.t.length>5000)}
-function firma(t){var h=5381,i;for(i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h}
+/* solo numeri piccoli: qualche vecchio motore sbaglia i conti oltre i 32 bit */
+function firma(t){var a=1,b=0,i;for(i=0;i<t.length;i++){a=(a+t.charCodeAt(i))%65521;b=(b+a)%65521}return b+'.'+a}
 function scarta(v){S('rotta',v);S('prova',null);var p=L('prec');S('ora',buona(p)&&p.v<v?p:null);S('prec',null)}
 var ora=L('ora'),pr=L('prova'),pronta=false,cerco=false;
 if(buona(ora)&&pr&&pr.v===ora.v&&pr.n>=3){scarta(ora.v);ora=L('ora')}
@@ -25,7 +26,7 @@ function get(u,f){var x=new XMLHttpRequest(),fatto=false;function fine(t){if(!fa
 /* prende la versione nuova; vale dalla prossima apertura, o subito se chi pubblica lo chiede */
 function cerca(){if(cerco)return;cerco=true;get(CASA+'versione.json?'+Date.now(),function(t){var x=null;try{x=JSON.parse(t)[P]}catch(e){}
  if(!x||!(x.v>V)||x.v<=Math.max(v,(L('ora')||{v:0}).v)||x.v===L('rotta')){cerco=false;return}
- get(CASA+x.f,function(p){cerco=false;if(p.length!==x.n||firma(p)!==x.h)return;
+ get(CASA+x.f,function(p){cerco=false;if(p.length!==x.n||firma(p)!==x.a)return;
   var q=ora&&L('ok')===v?ora:null;if(q)S('prec',q);if(!S('ora',{v:x.v,t:p})){S('prec',null);if(!S('ora',{v:x.v,t:p}))return}
   pronta=true;if(x.subito)location.reload()})})}
 W.TVI_CERCA=cerca;

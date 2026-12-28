@@ -10,6 +10,10 @@ def firma(t):
     b=t.encode('utf-16le')
     for i in range(0,len(b),2): h=((h*33)&0xffffffff)^(b[i]|b[i+1]<<8)
     return h
+def firma2(t):
+    a,b,q=1,0,t.encode('utf-16le')
+    for i in range(0,len(q),2): a=(a+(q[i]|q[i+1]<<8))%65521; b=(b+a)%65521
+    return f'{b}.{a}'
 def unisci(d,fuori=()):
     x=L(d+'/index.html'); x=x.replace('<link rel="stylesheet" href="stile.css">','<style>'+L(d+'/stile.css')+'</style>')
     def js(m):
@@ -46,7 +50,7 @@ if __name__=='__main__':
             for o in os.listdir(R+'/'+p):
                 if o.endswith('.html') and int(o[:-5])<v-3: os.remove(R+'/'+p+'/'+o)
             open(f'{R}/{p}/{v}.html','w',encoding='utf8',newline='').write(t)
-            J[p]={'v':v,'f':f'{p}/{v}.html','n':len(t.encode('utf-16le'))//2,'h':firma(t)}
+            J[p]={'v':v,'f':f'{p}/{v}.html','n':len(t.encode('utf-16le'))//2,'h':firma(t),'a':firma2(t)}
             if 'subito' in A: J[p]['subito']=True
         open(f,'w').write(json.dumps(J,indent=1)+'\n')
     print('fatto',X)
