@@ -1,0 +1,11 @@
+-keep class it.tvitalia.box.Principale { *; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes *Annotation*,SourceFile,LineNumberTable
+-dontwarn org.checkerframework.**
+-dontwarn kotlin.**
+-dontwarn javax.**
+-dontwarn java.lang.ClassValue
+-dontwarn sun.misc.Unsafe
+-dontwarn com.google.**
+-dontwarn org.codehaus.**
+-dontwarn org.xmlpull.**

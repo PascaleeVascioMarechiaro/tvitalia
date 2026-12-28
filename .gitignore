@@ -1,0 +1,5 @@
+sorgenti/box/assets/tv/
+__pycache__/
+*.jks
+*.p12
+*.key
