@@ -1275,7 +1275,7 @@ const say=h=>{$('msg').hidden=!h;$('msg').innerHTML=h||''};
 function stop(){run++;autoOff();clearTimeout(tm);clearTimeout(retry);if(hls){if(hls.bandwidthEstimate>3e5)banda=Math.min(hls.bandwidthEstimate,2e7);hls.destroy();hls=null}if(ts){try{ts.destroy()}catch(e){}ts=null}v.onerror=v.onplaying=null;v.removeAttribute('src');v.load()}
 function play(k){const c=C.find(x=>x.k===k);if(!c)return;cur=c;prQ='auto';save('last',k);main.classList.remove('vuoto');tried=0;
  document.querySelectorAll('.c').forEach(e=>e.classList.toggle('on',e.dataset.k===k));info();start(0)}
-function start(i){stop();si=i;okA=okS=okQ=false;tAvvio=Date.now();contaF();if(cur.s[i]&&!tvOn)leggiTracce(run,cur.s[i]);const id=run,s=cur.s[i];if(!s)return;if(tvOn){allaTv();info();return}say((cur.num?`<span class="zn">${cur.num}</span>`:'')+`<span class="zt">${esc(cur.name)}</span><span class="zb"><u></u></span>`);
+function start(i){stop();spost=false;si=i;okA=okS=okQ=false;tAvvio=Date.now();contaF();if(cur.s[i]&&!tvOn)leggiTracce(run,cur.s[i]);const id=run,s=cur.s[i];if(!s)return;if(tvOn){allaTv();info();return}say((cur.num?`<span class="zn">${cur.num}</span>`:'')+`<span class="zt">${esc(cur.name)}</span><span class="zb"><u></u></span>`);
  let ended=false;const bad=()=>{if(id!==run||ended)return;ended=true;fail()};
  tm=setTimeout(bad,18000);
  v.onplaying=()=>{if(id!==run)return;clearTimeout(tm);tried=0;say('');if(!live[cur.k]?.ok){live[cur.k]={ok:true,t:Date.now(),u:cur.s[0].url};save('live',live);mark(cur)}};
@@ -1403,13 +1403,14 @@ setInterval(ctl,700);
 /* ---------- spostarsi nella diretta: quanto si può tornare indietro lo decide il canale ---------- */
 const durata=s=>{s=Math.max(0,Math.round(s));return s<100?s+' secondi':s<5400?Math.round(s/60)+' minuti':String(Math.round(s/360)/10).replace('.',',')+' ore'};
 function finestra(){if(!hls||tvOn||!$('msg').hidden)return null;const l=hls.levels[hls.currentLevel<0?Math.max(0,hls.loadLevel):hls.currentLevel],d=l&&l.details,f=d&&d.fragments;if(!d||!d.live||!f.length)return null;const k=d.targetduration||6;return{a:f[0].start+k*1.5,z:f[f.length-1].end-k*3,t:v.currentTime}}
-let trasc=false;
-function diffe(){let e=$('dif');if(!e){$('pl').insertAdjacentHTML('beforeend','<button id="dif" hidden></button>');e=$('dif');e.onclick=x=>{x.stopPropagation();const w=finestra();if(w)v.currentTime=w.z;e.hidden=true}}
- const w=finestra(),r=w?w.z-w.t:0,d=w?w.z-w.a:0;e.hidden=!(r>12);if(r>12)e.textContent=durata(r)+' fa. Torna in diretta';
+let trasc=false,spost=false,cura=0;v.addEventListener('pause',()=>{if(hls)spost=true});
+function diffe(){let e=$('dif');if(!e){$('pl').insertAdjacentHTML('beforeend','<button id="dif" hidden></button>');e=$('dif');e.onclick=x=>{x.stopPropagation();spost=false;const w=finestra();if(w)v.currentTime=w.z;e.hidden=true}}
+ const w=finestra(),r=w?w.z-w.t:0,d=w?w.z-w.a:0;if(!spost&&r>45&&!v.paused){if(++cura>7){cura=0;v.currentTime=w.z}}else cura=0;
+ e.hidden=!(spost&&r>12);if(r>12)e.textContent=durata(r)+' fa. Torna in diretta';
  const s=$('rig');if(!s)return;s.hidden=!(d>25);if(d>25&&!trasc){const i=$('rg');i.min=-Math.round(d);i.value=-Math.round(Math.max(0,r));$('rq').textContent=r>4?durata(r)+' fa':'Diretta';$('ri0').textContent=durata(d)+' fa'}}
 setInterval(diffe,700);
 document.addEventListener('input',e=>{if(e.target.id==='rg'){trasc=true;$('rq').textContent=+e.target.value>-4?'Diretta':durata(-e.target.value)+' fa'}});
-document.addEventListener('change',e=>{if(e.target.id!=='rg')return;trasc=false;const w=finestra();if(w)v.currentTime=Math.max(w.a,w.z+ +e.target.value);setTimeout(diffe,300)});
+document.addEventListener('change',e=>{if(e.target.id!=='rg')return;trasc=false;const w=finestra();spost=+e.target.value<-4;if(w)v.currentTime=Math.max(w.a,w.z+ +e.target.value);setTimeout(diffe,300)});
 
 /* ---------- sottotitoli automatici: riconoscimento vocale sul dispositivo (Vosk, italiano) ---------- */
 const VMOD=['https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip','https://huggingface.co/rhasspy/vosk-models/resolve/main/it/vosk-model-small-it-0.22.zip'];
