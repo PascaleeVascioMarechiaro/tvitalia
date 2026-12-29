@@ -26,22 +26,24 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .ib{flex:none;width:44px;height:48px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .bar{display:block;height:3px;background:rgba(243,241,231,.18);border-radius:2px;overflow:hidden}.bar u{display:block;height:100%;background:var(--peach)}
 
-/* testata: come nella prima versione, i comandi stanno in alto */
-header{flex:none;display:flex;align-items:center;padding:calc(7px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 7px calc(20px + env(safe-area-inset-left))}
-h1{font-size:22px;line-height:1.2;font-weight:600;margin:0 12px 0 0;white-space:nowrap}
-header button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;white-space:nowrap;color:var(--dim)}
-header button[aria-pressed=true]{background:var(--ink);color:#0a2a25;font-weight:600}
-#aggtutto{margin-left:auto;padding:0 12px;color:var(--peach)}#aggtutto:disabled{color:var(--dim)}
+/* testata: due schede che si dividono lo spazio, cosi' nessuna scritta puo' finire sopra un'altra */
+header{flex:none;display:flex;align-items:center;padding:calc(8px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left))}
+h1{display:none}
+#sch2{flex:1 1 0px;display:flex;padding:4px;border-radius:28px;background:var(--ink)}
+#sch2 button{flex:1 1 0px;min-height:44px;padding:4px 8px;border-radius:24px;color:#3f5f57;font-weight:600;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sch2 button[aria-pressed=true]{background:#0a2a25;color:var(--peach)}
+#aggtutto{flex:none;min-height:48px;padding:0 12px;color:var(--peach);white-space:nowrap}#aggtutto:disabled{color:var(--dim)}
+#ind{display:none;align-items:center;min-height:52px;padding:0 16px 0 0;font-weight:600;overflow:hidden;white-space:nowrap}#ind svg{margin:0 6px 0 -6px;color:var(--peach)}
 
 /* struttura: telefono in verticale */
 #corpo{flex:1 1 0px;min-height:0;display:flex;flex-direction:column}
-main{flex:none;display:flex;flex-direction:column}
-#sotto{flex:1 1 0px;min-height:0;position:relative;display:flex;flex-direction:column;background:var(--pan)}
+main{flex:none;order:1;display:none;flex-direction:column}
+#sotto{flex:1 1 0px;min-height:0;position:relative;display:flex;flex-direction:column;background:var(--pan);border-radius:22px 22px 0 0;overflow:hidden}
 #list,#g,#liste{flex:1 1 0px;min-height:0;display:none;flex-direction:column}
 .canali #list,.guide #g{display:flex}.liste #liste{display:block}
 
 /* video */
-#pl{position:relative;background:#000;height:56.25vw;max-height:38vh;flex:none}
+#pl{position:relative;background:#000;height:56.25vw;max-height:50vh;flex:none}
 #v{width:100%;height:100%;display:block;background:#000}
 #rad{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#061d19;pointer-events:none}#rad[hidden]{display:none}#rad b{font-weight:300;font-size:34px;line-height:40px;text-align:center;padding:0 16px}#rad span{display:flex;margin-top:16px;height:28px}#rad u{width:4px;margin:0 4px;border-radius:2px;background:#dcbf82;transform-origin:50% 100%;animation:onda 1.1s ease-in-out infinite alternate}#rad u:nth-child(2){animation-duration:.8s}#rad u:nth-child(3){animation-duration:1.4s}#rad u:nth-child(4){animation-duration:.95s}@keyframes onda{from{transform:scaleY(.2)}}@media(prefers-reduced-motion:reduce){#rad u{animation:none}}
 #msg{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;background:#061d19}
@@ -52,30 +54,50 @@ main{flex:none;display:flex;flex-direction:column}
 #msg .zb{width:120px;height:3px;border-radius:2px;background:rgba(243,241,231,.18);overflow:hidden}
 #msg .zb u{display:block;width:40%;height:100%;border-radius:2px;background:var(--peach);animation:z 1.1s ease-in-out infinite alternate}
 @keyframes z{from{transform:translateX(-20%)}to{transform:translateX(170%)}}
-#x{display:none}
 #dif{position:absolute;left:12px;bottom:12px;z-index:3;min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:#0a2a25;font-size:15px;font-weight:600}
 
-/* sotto il video: canale e comandi, poi la scheda del programma */
-#ri{display:flex;align-items:center;min-height:50px;padding:2px 8px 0 20px}
-#rc{flex:1 1 auto;color:var(--peach);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ctl{flex:none;display:flex;align-items:center}
-#ctl button{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:48px}
-#ctl button b{font-weight:400}#ctl .ts b{display:none}
-#ctl .tq{padding:0 10px;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
-#ctl .att{color:var(--peach)}
-#info{height:24vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px}
-#info h2{font-size:24px;margin:0 0 2px}
-#info section{margin-bottom:22px}
-#info .bar{height:5px;border-radius:3px;margin:0 0 12px}
-#info .sub{margin-bottom:8px}
+/* pagina della TV: il video, i suoi comandi, la scheda; in fondo il canale prima e quello dopo */
+.tv #sotto,.tv #sch2,.tv #aggtutto{display:none}.tv #ind{display:flex}
+.tv main{display:flex;flex:1 1 0px;min-height:0}
+#sch{flex:1 1 0px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#str{display:flex;padding:6px 8px;border-bottom:1px solid var(--line)}
+#ctl{display:flex;flex:2 1 0px}
+#str button{flex:1 1 0px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:62px;padding:8px 4px 4px;overflow:hidden}
+#str button b{display:block;max-width:100%;margin-top:4px;font-size:14px;line-height:1.2;font-weight:400;color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#str .att svg,#str .att b{color:var(--peach)}
+#ri{display:flex;align-items:center;min-height:52px;padding:6px 8px 0 20px}
+#rc{flex:1 1 auto;color:var(--peach);overflow-wrap:anywhere}#rs .star{min-height:48px}
+#info{padding:0 20px 12px}
+#info section{margin-bottom:26px}
+#info .bar{height:5px;border-radius:3px;margin:0 0 14px}
+#info .sub{margin-bottom:10px}
 .now{display:flex;align-items:flex-start}.now>div{flex:1 1 auto}.now>img{flex:none;width:92px;border-radius:10px;margin-left:14px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);grid-gap:6px 16px;margin:0;font-size:16px}
 dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
-.pr{display:flex;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);min-height:46px}
-.pr span:first-child{flex:none;width:62px;color:var(--peach);font-variant-numeric:tabular-nums}
+.pr{display:flex;width:100%;text-align:left;padding:13px 0;border-top:1px solid var(--line);min-height:50px}
+.pr span:first-child{flex:none;width:4em;color:var(--peach);font-variant-numeric:tabular-nums}
 h3.gg{margin:22px 0 8px;color:var(--peach)}
-.vuoto #ri,.vuoto #info,.guide #ri,.guide #info,.liste #ri,.liste #info{display:none}
-.liste main.vuoto{display:none}
+#zap{display:none}
+.tv #zap{flex:none;display:flex;background:var(--pan);padding-bottom:var(--giu)}
+#zap button{flex:1 1 0px;display:flex;align-items:center;min-height:60px;padding:6px 12px;overflow:hidden}
+#zap button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#zap svg{color:var(--peach)}#zap button:last-child{justify-content:flex-end;border-left:1px solid var(--line)}#zap button:first-child svg{margin-right:8px}#zap button:last-child svg{margin-left:8px}
+
+/* barra del canale acceso: ha un posto suo sotto l'elenco e la guida, non ci sta mai sopra */
+#dk,#x{display:none}
+.dock main{display:flex;flex-direction:row;align-items:center;margin:10px 8px calc(8px + var(--giu));padding:6px 2px 6px 6px;border-radius:18px;background:var(--ink);color:#0a2a25}
+.dock main.vuoto{display:none}.dock.rip main.vuoto{display:flex}
+.dock #sch,.dock #dif,.dock #zap{display:none}
+.dock #pl{width:107px;height:60px;border-radius:13px;overflow:hidden;pointer-events:none}
+.dock .vuoto #pl{width:52px;height:52px;margin:0 2px 0 4px;border-radius:26px}
+.dock .vuoto #v{visibility:hidden}
+.dock #msg{padding:0;font-size:0}.dock #msg>*{display:none}.dock #msg .zb{display:block;width:60px;margin:0}
+.dock .vuoto #msg::before{content:"";margin-left:5px;border:10px solid transparent;border-left:16px solid var(--peach);border-right:0}
+.dock #rad b{display:none}.dock #rad span{margin:0}
+.dock #dk{display:block;flex:1 1 0px;min-height:60px;padding:0 4px 0 14px;text-align:left;overflow:hidden}
+#dk b,#dk small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dk b{font-size:18px;line-height:1.3;font-weight:600}#dk small{font-size:15px;line-height:1.35;color:#3f5f57}
+.dock #x{display:flex;width:52px;height:60px;color:#3f5f57}
+.scrive.dock main{display:none}
 
 /* elenco dei canali */
 #cerca{flex:none;position:relative;padding:14px 16px 4px}
@@ -91,18 +113,18 @@ h3.gg{margin:22px 0 8px;color:var(--peach)}
 #zone{padding-bottom:10px}
 #zone button{min-height:38px;margin-right:8px;padding:0 16px;border:0;border-radius:19px;box-shadow:inset 0 0 0 1px rgba(243,241,231,.24);font-size:16px}
 #zone button[aria-pressed=true]{background:var(--ink);color:#0a2a25;font-weight:600;box-shadow:none}
-#ch{flex:1 1 0px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(12px + var(--giu))}
-.c{display:flex;align-items:center;content-visibility:auto;contain-intrinsic-size:auto 70px}
+#ch{flex:1 1 0px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.c{display:flex;align-items:center;content-visibility:auto;contain-intrinsic-size:auto 74px}
 .c.off{opacity:.45}
-.go{flex:1 1 auto;display:flex;align-items:center;text-align:left;min-height:70px;padding:8px 0 8px 16px;overflow:hidden}
-.lg{position:relative;flex:none;width:62px;height:44px;margin-right:14px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#0a2a25;font-size:12px;line-height:1.05;font-weight:600;text-align:center}
+.go{flex:1 1 auto;display:flex;align-items:center;text-align:left;min-height:74px;padding:8px 0 8px 16px;overflow:hidden}
+.lg{position:relative;flex:none;width:70px;height:48px;margin-right:14px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#0a2a25;font-size:12px;line-height:1.05;font-weight:600;text-align:center}
 .lg img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;padding:5px;background:#fff}
 .te{flex:1 1 auto;overflow:hidden}
 .te b,.te small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .te b{font-size:18px;line-height:1.3;font-weight:600}.te b i{font-style:normal;font-weight:300;color:var(--dim);margin-right:7px;font-variant-numeric:tabular-nums}
 .te small{font-size:15px;line-height:1.35;color:var(--dim)}
 .te .bar{margin-top:5px}
-.star{flex:none;width:56px;min-height:70px;display:flex;align-items:center;justify-content:center;color:#6f9187}
+.star{flex:none;width:56px;min-height:74px;display:flex;align-items:center;justify-content:center;color:#6f9187}
 .star svg{width:21px;height:21px}
 .star[aria-pressed=true]{color:var(--peach)}.star[aria-pressed=true] svg{fill:currentColor}
 .c.on{background:var(--ink)}.c.on .te b{color:#0a2a25}.c.on .te b i,.c.on .te small{color:#3f5f57}.c.on .star{color:#7d9a91}.c.on .star[aria-pressed=true]{color:#8a6a24}.c.on .bar{background:rgba(10,42,37,.2)}.c.on .bar u{background:#0a2a25}.c.on .lg{box-shadow:0 0 0 1px rgba(10,42,37,.14)}
@@ -113,22 +135,16 @@ h3.gg{margin:22px 0 8px;color:var(--peach)}
 #gt{padding-top:2px}
 #gs{flex:1 1 0px;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--bg)}
 #gi{position:relative}
-.gh{position:sticky;top:0;height:36px;background:var(--bg);z-index:5}
+.gh{position:sticky;top:0;height:calc(36px*var(--z,1));background:var(--bg);z-index:5}
 .gh span{position:absolute;top:7px;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums}
-.gr{position:relative;height:66px;border-top:1px solid var(--line)}
-.gr>.gc{position:sticky;left:0;z-index:4;width:104px;height:65px;display:flex;align-items:center;background:var(--bg);padding:0 8px 0 16px;text-align:left;font-size:15px;font-weight:600;line-height:1.15}
+.gr{position:relative;height:calc(66px*var(--z,1));border-top:1px solid var(--line)}
+.gr>.gc{position:sticky;left:0;z-index:4;width:calc(104px*var(--z,1));height:calc(66px*var(--z,1) - 1px);display:flex;align-items:center;background:var(--bg);padding:0 8px 0 16px;overflow:hidden;text-align:left;font-size:15px;font-weight:600;line-height:1.15}
 .gr.on>.gc{color:var(--peach)}
 .gr .lg{display:none}
-.gp{position:absolute;top:4px;height:57px;background:var(--hi);border-radius:12px;text-align:left;padding:7px 10px;overflow:hidden;overflow:clip;font-size:15px;line-height:1.3}
+.gp{position:absolute;top:4px;height:calc(66px*var(--z,1) - 9px);background:var(--hi);border-radius:12px;text-align:left;padding:7px 10px;overflow:hidden;overflow:clip;font-size:15px;line-height:1.3}
 .gp div{position:sticky;display:inline-block;max-width:100%;vertical-align:top}.gp b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gp span{color:var(--dim);font-size:14px}
 .gp.ora{background:var(--ink);color:#0a2a25}.gp.ora span{color:#3f5f57}
 #gl{position:absolute;top:0;bottom:0;width:2px;background:var(--peach);z-index:3;pointer-events:none}
-/* mentre si guarda la guida il video resta in un riquadro; toccandolo torna grande */
-.guide main{position:fixed;right:14px;bottom:calc(14px + var(--giu));width:60vw;max-width:340px;z-index:20;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}
-.guide main.vuoto{display:none}.guide #pl{height:33.75vw;max-height:191px}
-.guide #x{display:flex;align-items:center;justify-content:center;position:absolute;top:4px;right:4px;width:44px;height:44px;border-radius:22px;background:rgba(6,29,25,.78);z-index:3}#x svg{width:20px;height:20px}
-.guide #msg{font-size:14px;line-height:1.3;padding:8px}.guide #msg .zn{font-size:44px}.guide #msg .zt{font-size:16px}.guide #msg>*+*{margin-top:6px}.guide #dif{display:none}.guide #rad b{font-size:20px;line-height:24px}
-
 /* liste */
 #liste{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:24px 20px calc(24px + var(--giu))}
 #fl{margin-bottom:32px}
@@ -164,39 +180,38 @@ dialog h2{padding-right:44px}.cx{position:absolute;top:16px;right:12px;color:var
 #rgt{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(rgba(243,241,231,.24),rgba(243,241,231,.24)) center/100% 6px no-repeat;touch-action:none}#rgt::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:15px;background:var(--ink)}
 video::cue{background:rgba(0,0,0,.78);color:#fff;font-family:system-ui,sans-serif}
 @supports(-webkit-touch-callout:none){video::cue{background:transparent!important}}
-@media(max-width:389px){header{padding-left:calc(14px + env(safe-area-inset-left));padding-right:4px}h1{font-size:19px;margin-right:6px}header button{padding:0 12px}#aggtutto{padding:0 10px}}
-@media(max-width:339px){h1{display:none}}
-@media(max-height:700px) and (max-width:559px){#info{height:16vh}#cerca{padding-top:10px}#lente{top:10px}}
 
-/* schermi larghi e telefono in orizzontale: elenco a sinistra, video a destra */
+/* schermi larghi e telefono in orizzontale: elenco a sinistra, TV a destra; nella guida la TV sta nella barra in basso */
 @media(min-width:901px),(min-width:560px) and (max-height:500px){
-header{border-bottom:1px solid var(--line)}
-#corpo{flex-direction:row}
-#sotto{order:-1;flex:none;width:370px;padding-left:env(safe-area-inset-left)}
-main{flex:1 1 0px;display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#pl{height:calc((100vw - 370px)*.5625);max-height:66vh}
-#ri{padding:8px 16px 0 24px}#rc{font-size:20px}
-#ctl .ts{padding:0 12px}#ctl .ts svg{margin-right:7px}#ctl .ts b{display:block}#ctl .tq{font-size:17px;padding:0 12px}
-#info{height:auto;overflow:visible;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-gap:32px;padding:4px 24px 40px;max-width:1300px}
+h1{display:block;flex:none;font-size:22px;line-height:1.2;font-weight:600;margin:0 24px 0 8px;white-space:nowrap}
+#sch2{flex:0 1 380px}#aggtutto{margin-left:auto}
+body:not(.dock) #corpo{flex-direction:row}
+body:not(.dock) #sotto{flex:none;width:370px;padding-left:env(safe-area-inset-left);border-radius:0 22px 0 0}
+body:not(.dock) main{display:block;order:1;flex:1 1 0px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body:not(.dock) #pl{height:calc((100vw - 370px)*.5625);max-height:66vh}
+#sch{overflow:visible;display:flex;flex-wrap:wrap;align-items:center}
+#ri{order:0;flex:1 1 auto;padding:8px 0 0 24px}#rc{flex:none;font-size:20px}
+#str{order:1;flex:none;border:0;padding:8px 16px 0}#ctl{flex:none}
+#str button{flex:none;flex-direction:row;align-items:center;justify-content:center;min-height:48px;padding:0 12px}#str button b{margin:0 0 0 7px;font-size:17px;white-space:nowrap}
+#info{order:2;flex:0 0 100%;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-gap:32px;padding:4px 24px 40px;max-width:1300px}
 #info h2{font-size:30px}.now>img{width:130px}
-.guide #sotto{flex:1 1 0px;width:auto}
-.guide main{flex:none;right:18px;bottom:18px;width:340px}.guide #pl{height:191px}
-.gr>.gc{width:190px}.gr .lg{display:flex;width:52px;height:36px;margin-right:10px}
-.liste #ri{display:flex}.liste #info{display:grid}.liste main.vuoto{display:block}.liste main.vuoto #ri,.liste main.vuoto #info{display:none}
+.vuoto #sch{display:none}
+.gr>.gc{width:calc(190px*var(--z,1))}.gr .lg{display:flex;width:52px;height:36px;margin-right:10px}
 dialog{width:460px;margin:auto;border-radius:32px;padding:28px 24px 24px}dialog.fin{left:50%;right:auto;bottom:auto;top:50%;margin:0;transform:translate(-50%,-50%);animation:none}
 }
 @media(min-width:560px) and (max-height:500px){
-header{padding-top:2px;padding-bottom:2px}#sotto{width:calc(300px + env(safe-area-inset-left))}.guide #sotto{width:auto}
-#pl{height:calc((100vw - 300px)*.5625);max-height:72vh}.guide main{width:213px}.guide #pl{height:120px}
-#cerca{padding:8px 12px 0}#lente{top:6px;right:14px}#q{min-height:44px}.go,.star{min-height:62px}.star{width:46px}.gr>.gc{width:104px;padding-left:12px}.gr .lg{display:none}#info h2{font-size:24px}}
+header{padding-top:3px;padding-bottom:3px}#sch2{padding:2px}#sch2 button{min-height:40px}h1{display:none}
+body:not(.dock) #sotto{width:calc(300px + env(safe-area-inset-left))}body:not(.dock) #pl{height:calc((100vw - 300px)*.5625);max-height:72vh}
+#cerca{padding:8px 12px 0}#lente{top:6px;right:14px}#q{min-height:44px}.go,.star{min-height:64px}.star{width:46px}.lg{width:58px;height:40px}.gr>.gc{width:calc(104px*var(--z,1));padding-left:12px}.gr .lg{display:none}#info h2{font-size:24px}
+.dock main{margin-top:6px;margin-bottom:calc(4px + var(--giu));padding-top:4px;padding-bottom:4px}.dock #pl{width:86px;height:48px}.dock #dk,.dock #x{min-height:48px;height:48px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 
 /* schermo intero dentro l'app */
 #cin{display:none}
-.cinema header,.cinema #sotto,.cinema #ri,.cinema #info,.cinema #x{display:none!important}
+.cinema header,.cinema #sotto,.cinema #sch,.cinema #zap,.cinema #dk,.cinema #x{display:none!important}
 .cinema #corpo{display:block}
-.cinema main,.cinema.guide main{position:fixed!important;top:0;left:0;right:0;bottom:0;width:auto!important;max-width:none;height:auto!important;border-radius:0!important;z-index:40;background:#000;padding:0;overflow:hidden}
-.cinema #pl,.cinema.guide #pl{height:100%;max-height:none}
+.cinema main{display:block!important;position:fixed!important;top:0;left:0;right:0;bottom:0;width:auto!important;max-width:none;height:auto!important;border-radius:0!important;z-index:40;background:#000;padding:0;overflow:hidden}
+.cinema #pl{height:100%!important;max-height:none!important}
 .riempi #v{object-fit:cover}
 .cinema #cin{display:block;position:absolute;top:0;left:0;right:0;bottom:0;opacity:0;transition:opacity .2s;background:linear-gradient(rgba(0,0,0,.72),transparent 30%,transparent 62%,rgba(0,0,0,.78))}
 .cinema #cin.vis{opacity:1}#cin{pointer-events:none}#cin.vis button{pointer-events:auto}
@@ -210,17 +225,17 @@ header{padding-top:2px;padding-bottom:2px}#sotto{width:calc(300px + env(safe-are
 #msg .sv{color:var(--dim);display:flex;align-items:center}#msg .sv svg{margin-right:8px;color:var(--peach)}
 .sutv #fs{display:none}
 /* pagina che sta sulla TV */
-.tvext{background:#000;cursor:none}.tvext header,.tvext #sotto,.tvext #ri,.tvext #info,.tvext #x,.tvext #cin{display:none!important}
-.tvext #corpo{display:block}.tvext main,.tvext main.vuoto{display:block;position:fixed;top:0;left:0;right:0;bottom:0;width:auto;height:auto;padding:0;background:#000}
-.tvext #pl{height:100%;max-height:none}
+.tvext{background:#000;cursor:none}.tvext header,.tvext #sotto,.tvext #sch,.tvext #zap,.tvext #dk,.tvext #x,.tvext #cin{display:none!important}
+.tvext #corpo{display:block!important}.tvext main,.tvext main.vuoto{display:block!important;position:fixed;top:0;left:0;right:0;bottom:0;width:auto;height:auto;padding:0;background:#000}
+.tvext #pl{height:100%!important;max-height:none!important}
 .tvext #msg{font-size:3vh}.tvext #msg .zn{font-size:30vh}.tvext #msg .zt{font-size:6vh}.tvext #msg .zb{width:24vh;height:.7vh}.tvext #msg a,.tvext #msg button{display:none}
 .tvext #toast{display:none}
 #osd{display:none}.tvext #osd.vis{display:flex;position:absolute;left:4vw;bottom:6vh;align-items:center;padding:2.4vh 3vh;border-radius:2.4vh;background:rgba(10,42,37,.94);max-width:80vw}
 #osd i{font:200 9vh/1 var(--num);color:var(--peach);margin-right:3vh}#osd b{display:block;font-size:4.2vh;line-height:1.25}#osd small{display:block;font-size:2.9vh;color:var(--dim)}
 </style></head><body class="canali">
-<header><h1>TV Italia</h1><button id="t1" data-tab="canali" aria-pressed="true">Canali</button><button id="t2" data-tab="guida" aria-pressed="false">Guida TV</button><button id="aggtutto">Aggiorna</button></header>
+<header><h1>TV Italia</h1><button id="ind"></button><div id="sch2"><button id="t1" data-tab="canali" aria-pressed="true">Canali</button><button id="t2" data-tab="guida" aria-pressed="false">Guida TV</button></div><button id="aggtutto">Aggiorna</button></header>
 <div id="corpo"><main class="vuoto"><div id="pl"><video id="v" controls playsinline webkit-playsinline x-webkit-airplay="allow"></video>
-<div id="rad" hidden><b id="radn"></b><span><u></u><u></u><u></u><u></u><u></u></span></div><div id="msg">Scegli un canale dalla lista</div><button id="x" aria-label="Chiudi il video">✕</button><div id="cin"></div><div id="osd"></div></div><div id="ri"><b id="rc"></b><div id="ctl"></div><button class="ib" id="fs" aria-label="Schermo intero"></button></div><div id="info"></div></main>
+<div id="rad" hidden><b id="radn"></b><span><u></u><u></u><u></u><u></u><u></u></span></div><div id="msg">Scegli un canale dalla lista</div><div id="cin"></div><div id="osd"></div></div><button id="dk"><b id="dkt"></b><small id="dks"></small></button><button class="ib" id="x" aria-label="Spegni il canale"></button><div id="sch"><div id="str"><button id="fs"></button><div id="ctl"></div></div><div id="ri"><b id="rc"></b><span id="rs"></span></div><div id="info"></div></div><div id="zap"></div></main>
 <div id="sotto"><div id="list"><div id="cerca"><input id="q" type="search" placeholder="Cerca canale o programma" aria-label="Cerca canale o programma" autocomplete="off"><button class="ib" id="lente" aria-label="Cancella la ricerca" hidden></button></div><div id="chips"></div><div id="zone" hidden></div><div id="ch"></div></div>
 <div id="g"><div id="gt"></div><div id="gs"><div id="gi"></div></div></div>
 <div id="liste"><form id="fl"><h2>Aggiungi una lista m3u</h2><p class="sub">Incolla il link di una lista o di un singolo canale. L’app la ricontrolla ogni 10 minuti; i canali italiani restano come sono.</p><div class="fr"><input id="fu" type="text" inputmode="url" aria-label="Link della lista" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="https://"><button type="button" id="inc">Incolla</button></div><p id="fe" role="status"></p><button class="p" id="fb">Aggiungi la lista</button></form><h2>Le liste</h2><div id="lm"></div></div></div></div>
@@ -1250,7 +1265,7 @@ const prog=c=>epg[c.k]||epg[c.nk]||[];
 const now=(c,t=Date.now())=>prog(c).find(p=>p.s<=t&&p.f>t);
 
 /* ---------- icone ---------- */
-const IC={fs:'<path d="M4 9V5.500A1.500 1.500 0 015.500 4H9M15 4h3.500A1.500 1.500 0 0120 5.500V9M20 15v3.500a1.500 1.500 0 01-1.500 1.500H15M9 20H5.500A1.500 1.500 0 014 18.500V15"/>',pausa:'<path d="M9 6v12M15 6v12" stroke-width="3"/>',play:'<path d="M8 5.500v13l10.500-6.500z"/>',tv:'<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8"/>',guida:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',liste:'<path d="M4 6h12M4 12h8M4 18h8M18 12v8M14 16h8"/>',cerca:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',su:'<path d="M6 15l6-6 6 6"/>',giu:'<path d="M6 9l6 6 6-6"/>',stella:'<path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.600 9.700l5.800-.8z"/>',qual:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',audio:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.500a4 4 0 010 5M18 7a7.500 7.500 0 010 10"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M7 15h4M13.500 15H17M7 11.500h2M12 11.500h5"/>',piu:'<path d="M12 5v14M5 12h14"/>',altro:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'};
+const IC={sx:'<path d="M15 5l-7 7 7 7"/>',dx:'<path d="M9 5l7 7-7 7"/>',fs:'<path d="M4 9V5.500A1.500 1.500 0 015.500 4H9M15 4h3.500A1.500 1.500 0 0120 5.500V9M20 15v3.500a1.500 1.500 0 01-1.500 1.500H15M9 20H5.500A1.500 1.500 0 014 18.500V15"/>',pausa:'<path d="M9 6v12M15 6v12" stroke-width="3"/>',play:'<path d="M8 5.500v13l10.500-6.500z"/>',tv:'<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8"/>',guida:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',liste:'<path d="M4 6h12M4 12h8M4 18h8M18 12v8M14 16h8"/>',cerca:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',su:'<path d="M6 15l6-6 6 6"/>',giu:'<path d="M6 9l6 6 6-6"/>',stella:'<path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.600 9.700l5.800-.8z"/>',qual:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',audio:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.500a4 4 0 010 5M18 7a7.500 7.500 0 010 10"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M7 15h4M13.500 15H17M7 11.500h2M12 11.500h5"/>',piu:'<path d="M12 5v14M5 12h14"/>',altro:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const largo=()=>matchMedia('(min-width:901px),(min-width:560px) and (max-height:500px)').matches;
 const mille=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.');
@@ -1294,7 +1309,8 @@ function draw(){const all=sel(),hid=x=>dead(x)&&!naz(x)&&!fav.has(x.k),off=all.f
 let quanti=600,tuttiN=0;$('ch').addEventListener('scroll',()=>{const e=$('ch');if(tuttiN>quanti&&e.scrollTop+e.clientHeight>e.scrollHeight-1500){quanti+=600;draw()}});
 /* porta in vista il canale acceso */
 function mostraAcceso(){const r=document.querySelector('.c.on'),e=$('ch');if(!r)return;const a=r.offsetTop-e.offsetTop;if(a<e.scrollTop||a+r.offsetHeight>e.scrollTop+e.clientHeight)e.scrollTop=a-e.clientHeight/3}
-function salta(d){const viv=l=>l.filter(c=>!dead(c));let l=$('q').value.trim()?[]:viv(sel());if(!l.includes(cur))l=viv(C.filter(c=>(c.m||'')===((cur&&cur.m)||'')));if(!l.length)return;const n=l[(l.indexOf(cur)+d+l.length)%l.length];if(n){play(n.k);mostraAcceso()}}
+function vicino(d){const viv=l=>l.filter(c=>!dead(c));let l=$('q').value.trim()?[]:viv(sel());if(!l.includes(cur))l=viv(C.filter(c=>(c.m||'')===((cur&&cur.m)||'')));return l.length?l[(l.indexOf(cur)+d+l.length)%l.length]:null}
+function salta(d){const n=vicino(d);if(n){play(n.k);if(!document.body.classList.contains('tv'))mostraAcceso()}}
 function apri(){const d=$('d');if(!d.querySelector('.cx'))d.insertAdjacentHTML('beforeend','<button class="ib cx" data-x aria-label="Chiudi">'+ic('x')+'</button>');d.scrollTop=0;d.showModal()}
 document.addEventListener('error',e=>{const t=e.target;if(t.tagName!=='IMG')return;noimg.add(t.getAttribute('src'));t.remove()},true);
 document.addEventListener('load',e=>{const t=e.target;if(t.tagName==='IMG'){okimg.add(t.getAttribute('src'));t.style.opacity=1}},true);
@@ -1303,8 +1319,9 @@ document.addEventListener('load',e=>{const t=e.target;if(t.tagName==='IMG'){okim
 let ts=null,hls=null,tm=0,tried=0,run=0,retry=0;
 const say=h=>{$('msg').hidden=!h;$('msg').innerHTML=h||''};
 function stop(){run++;$('rad').hidden=true;autoOff();clearTimeout(tm);clearTimeout(retry);if(hls){if(hls.bandwidthEstimate>3e5)banda=Math.min(hls.bandwidthEstimate,2e7);hls.destroy();hls=null}if(ts){try{ts.destroy()}catch(e){}ts=null}v.onerror=v.onplaying=null;v.removeAttribute('src');v.load()}
-function play(k){const c=C.find(x=>x.k===k);if(!c)return;cur=c;prQ='auto';save('last',k);$('info').scrollTop=0;main.classList.remove('vuoto');tried=0;
+function play(k){const c=C.find(x=>x.k===k);if(!c)return;cur=c;prQ='auto';save('last',k);$('sch').scrollTop=0;main.classList.remove('vuoto');tried=0;
  document.querySelectorAll('.c').forEach(e=>e.classList.toggle('on',e.dataset.k===k));info();start(0);corregge([c],18e4)}
+function guarda(k){if(!(cur&&cur.k===k&&!main.classList.contains('vuoto')&&$('msg').hidden))play(k);vai('tv')}
 function start(i){stop();spost=false;si=i;okA=okS=okQ=false;tAvvio=Date.now();contaF();if(cur.s[i]&&!tvOn)leggiTracce(run,cur.s[i]);const id=run,s=cur.s[i];if(!s)return;if(tvOn){allaTv();info();return}say((cur.num?`<span class="zn">${cur.num}</span>`:'')+`<span class="zt">${esc(cur.name)}</span><span class="zb"><u></u></span>`);
  let ended=false;const bad=()=>{if(id!==run||ended)return;ended=true;fail()};
  tm=setTimeout(bad,18000);
@@ -1337,16 +1354,16 @@ function vedi(si){clearTimeout(vist);if(si){comandi();$('cin').classList.add('vi
 const diagnosi=()=>sch?`${sch.mod}, iOS ${sch.os}. `+(tvOn?'TV collegata: riceve il suo schermo pieno.':sch.n>1||sch.copia?'TV collegata, ma riceve solo la copia di questo schermo.':'Nessuna TV collegata.'):'';
 function schermoIntero(si){if(si&&(!cur||tvOn))return;
  if(si){nativo({op:'schermi'});setTimeout(()=>{if(!cinema())return;if(sch&&!tvOn&&(sch.n>1||sch.copia))toast('La TV sta copiando questo schermo. Chiudi TV Italia e riaprila con il cavo collegato');else if(!PC&&innerWidth*innerHeight<screen.width*screen.height*.9)toast('L’app è in una finestra: tocca due volte in alto per allargarla')},700)}
- document.body.classList.toggle('cinema',si);document.body.classList.toggle('riempi',si&&riemp);v.controls=!si;
+ document.body.classList.toggle('cinema',si);document.body.classList.toggle('riempi',si&&riemp);
  if(!nativo({op:'cinema',si}))try{const e=document.documentElement;if(si){const r=(e.requestFullscreen||e.webkitRequestFullscreen||(()=>0)).call(e);if(r&&r.catch)r.catch(()=>{});}else if(document.fullscreenElement)document.exitFullscreen()}catch(x){}
- if(si)vedi(true);else{$('cin').classList.remove('vis');$('cin').innerHTML='';draw();riga();mostraAcceso()}}
+ if(si){sistema();vedi(true)}else{$('cin').classList.remove('vis');$('cin').innerHTML='';autoC=false;if(largo()&&document.body.classList.contains('tv'))vai('canali');sistema();riga()}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&cinema()&&!nativo({op:'nulla'}))schermoIntero(false)});
 document.addEventListener('click',e=>{if(!cinema())return;const b=e.target.closest('button');if(!b){if(e.target.closest('dialog'))return;vedi(!$('cin').classList.contains('vis'));return}
  const D=b.dataset;if(D.esci!==undefined)return schermoIntero(false);if(D.pausa!==undefined)v.paused?v.play().catch(()=>{}):v.pause();
  if(D.riempi!==undefined){riemp=!riemp;save('riempi',riemp);document.body.classList.toggle('riempi',riemp)}setTimeout(()=>vedi(true),60)});
 
 /* tasto Indietro di Android: chiude quello che è aperto; 0 vuol dire che non c'è più niente da chiudere */
-window.TVI_INDIETRO=()=>{const B=document.body.classList;if($('d').open)$('d').close();else if(cinema())schermoIntero(false);else if($('q').value){pulisciQ();draw();mostraAcceso()}else if(!B.contains('canali'))vai('canali');else return 0;return 1};
+window.TVI_INDIETRO=()=>{const B=document.body.classList;if($('d').open)$('d').close();else if(cinema())schermoIntero(false);else if(B.contains('tv'))indietro();else if($('q').value){pulisciQ();draw();mostraAcceso()}else if(!B.contains('canali'))vai('canali');else return 0;return 1};
 
 /* ---------- TV collegata (HDMI o AirPlay): la pagina sulla TV mostra il video, questa la comanda ---------- */
 const TV=/[?&]tv=1/.test(location.search);let tvOn=false,tvSt=null,tvUlt='';
@@ -1413,8 +1430,8 @@ function contaVecchio(){if(v.requestVideoFrameCallback||v.paused)return;const q=
 let ctlB='';
 function ctl(){if(!cur)return;contaVecchio();preferenze();const H=v.videoHeight,W=v.videoWidth,on=$('msg').hidden,a=tracceA(),s=tracceS(),A=a.find(t=>t.on),S=s.find(t=>t.on),l=hls&&hls.levels&&hls.levels[hls.currentLevel];
  const s_=stato0(H,W,on,a,s,A,S,l);tuo=s_;mandaStato();const x=stato(),B=(k,i,t,c,l)=>`<button data-tr="${k}" class="${c}" aria-label="${l}: ${esc(t)}">${i&&ic(i)}<b>${esc(t)}</b></button>`;
- mis=x.m;const b=(cur.m==='radio'?'':B('q','',x.q,'tq'+(x.qx?' att':''),'Qualità'))+(x.al>1?B('a','audio',x.a,'ts','Audio'):'')+(x.sl||x.sx?B('s','sub',x.s,'ts'+(x.sx?' att':''),'Sottotitoli'):'');
- if(b!==ctlB){ctlB=b;$('ctl').innerHTML=b;if($('cin').classList.contains('vis'))comandi()}}
+ mis=x.m;const b=(cur.m==='radio'?'':B('q','qual',x.q,x.qx?'att':'','Qualità'))+(x.al>1?B('a','audio',x.a,'','Audio'):'')+(cur.m!=='radio'&&(x.sl||x.sx)?B('s','sub',x.s,x.sx?'att':'','Sottotitoli'):'');dockTesto();
+ if(b!==ctlB){ctlB=b;$('ctl').innerHTML=b;const n=b.split('data-tr=').length-1;$('ctl').hidden=!n;$('ctl').style.flexGrow=n;if($('cin').classList.contains('vis'))comandi()}}
 let mis='',tuo=null;
 function stato0(H,W,on,a,s,A,S,l){const O=on&&H,T=tracceQ(),y=T.find(t=>t.on),n=L=>L.map(t=>({n:t.n,on:!!t.on}));
  return{q:O?clQ(H)+(fps?' '+Math.round(fps)+' fps':''):'Collego…',qx:!!(T.length&&y&&y.q!=='auto'),a:A?A.n:a.length?a[0].n:'Audio unico',al:a.length,s:gen&&vStato?vStato:S?S.n===AUTO?'Automatici':S.n:s.length?'Sottotitoli':'Non ci sono',sx:!!S,sl:s.length,on:!!O,
@@ -1526,7 +1543,13 @@ const AUTO='Italiano (automatici)';
 /* ---------- informazioni ---------- */
 let stTesto='';
 const conNum=c=>c.num&&!c.name.startsWith(String(c.num))?c.num+' '+c.name:c.name;
-function riga(){const c=cur;if(!c)return;const p=now(c),u=$('ib'),n=conNum(c);if($('rc').textContent!==n)$('rc').textContent=n;if(p&&u)u.style.width=((Date.now()-p.s)/(p.f-p.s)*100).toFixed(1)+'%'}
+function riga(){const c=cur;if(!c)return;const p=now(c),u=$('ib'),n=conNum(c),B=document.body.classList;if($('rc').textContent!==n)$('rc').textContent=n;if(p&&u)u.style.width=((Date.now()-p.s)/(p.f-p.s)*100).toFixed(1)+'%';
+ const h=stella(c,'star');if(h!==riga.s){riga.s=h;$('rs').innerHTML=h}dockTesto();
+ if(B.contains('tv')){const a=vicino(-1),z=vicino(1),k=a&&z&&a!==c?`<button data-salta="-1" aria-label="Canale precedente: ${esc(a.name)}">${ic('sx')}<span>${esc(conNum(a))}</span></button><button data-salta="1" aria-label="Canale successivo: ${esc(z.name)}"><span>${esc(conNum(z))}</span>${ic('dx')}</button>`:'';if(k!==riga.z){riga.z=k;$('zap').innerHTML=k}}}
+/* che cosa dice la barra del canale acceso */
+function dockTesto(){const c=cur;if(!c||!document.body.classList.contains('dock'))return;const p=now(c),m=$('msg'),z=main.classList.contains('vuoto'),n=conNum(c);
+ const t=z?'Riprendi '+c.name:p?p.t:n,x=z?(p?p.t:'Ultimo canale visto'):!m.hidden?(m.querySelector('.zb')?'Collego '+n+'…':m.querySelector('.sv')?n+', sulla TV':m.querySelector('#pp')?'Tocca per avviare '+n:n+' non risponde, riprovo da solo'):p?n+', fino alle '+hm(p.f):c.m==='radio'?'Radio in diretta':'In diretta';
+ if($('dkt').textContent!==t)$('dkt').textContent=t;if($('dks').textContent!==x)$('dks').textContent=x}
 function info(){const c=cur,e=$('info');if(!c){e.innerHTML='';return}riga();
  const p=now(c),t=Date.now(),nx=prog(c).filter(x=>x.s>t&&x.s<t+7*864e5),s=c.s[si]||c.s[0],l=c.m&&mie.find(x=>x.id===c.m);
  const row=(a,b)=>b?`<dt>${a}</dt><dd>${b}</dd>`:'',w=official(c);
@@ -1542,8 +1565,9 @@ function detail(c,p){const on=p.s<=Date.now()&&p.f>Date.now();$('d').innerHTML=`
 
 /* ---------- griglia ---------- */
 const PX=5;
-function guide(){if(!document.body.classList.contains('guide'))return;const o=new Date();if(o.getHours()<5)o.setDate(o.getDate()-1);o.setHours(5,0,0,0);
- const a=new Date(o);a.setDate(a.getDate()+day);const b=new Date(a);b.setDate(b.getDate()+1);const L=innerWidth>900?190:104,W=(b-a)/6e4*PX,t=Date.now(),X=x=>L+(x-a)/6e4*PX;
+let yCh=0,gX=0,gY=0;$('ch').addEventListener('scroll',()=>{yCh=$('ch').scrollTop});$('gs').addEventListener('scroll',()=>{gX=$('gs').scrollLeft;gY=$('gs').scrollTop});
+function guide(){if(!document.body.classList.contains('guide')||document.body.classList.contains('tv'))return;const o=new Date();if(o.getHours()<5)o.setDate(o.getDate()-1);o.setHours(5,0,0,0);
+ const a=new Date(o);a.setDate(a.getDate()+day);const b=new Date(a);b.setDate(b.getDate()+1);const L=Math.round((innerWidth>900?190:104)*ZT),W=(b-a)/6e4*PX,t=Date.now(),X=x=>L+(x-a)/6e4*PX;
  $('gt').innerHTML='<button data-j="ora">Adesso</button><button data-j="sera">Stasera</button>'+[0,1,2,3,4,5,6].map(i=>{const x=new Date(o);x.setDate(x.getDate()+i);return`<button data-d="${i}" aria-pressed="${i===day}">${i===0?'Oggi':i===1?'Domani':x.toLocaleDateString('it-IT',{weekday:'long',day:'numeric'})}</button>`}).join('');
  let h='<div class="gh">';for(let i=0;i<48;i++)h+=`<span style="left:${L+i*30*PX+6}px">${hm(+a+i*18e5)}</span>`;h+='</div>';let n=0;
  for(const c of C){if(c.m)continue;const ps=prog(c).filter(p=>p.f>a&&p.s<b);if(!ps.length)continue;n++;
@@ -1551,15 +1575,30 @@ function guide(){if(!document.body.classList.contains('guide'))return;const o=ne
  const sx=$('gs').scrollLeft,sy=$('gs').scrollTop;$('gi').style.width=L+W+'px';
  $('gi').innerHTML=n?h+(t>=a&&t<b?`<div id="gl" style="left:${X(t)}px"></div>`:''):`<p style="padding:20px;position:sticky;left:0;width:90vw">${epgBusy?'Carico la guida TV…':'Guida TV non disponibile. Tocca Aggiorna in alto per riprovare.'}</p>`;
  $('gs').scrollLeft=sx;$('gs').scrollTop=sy;guide.a=+a;guide.L=L}
+/* di quanto il telefono ingrandisce le scritte */
+const ZT=(()=>{const e=document.createElement('span');e.style.cssText='position:absolute;visibility:hidden;font-size:100px;line-height:1;font-family:monospace;white-space:nowrap';e.textContent='M';document.body.appendChild(e);const h=e.offsetHeight;e.remove();return Math.min(1.7,Math.max(1,h/100||1))})();document.documentElement.style.setProperty('--z',ZT);
 const jump=t=>{$('gs').scrollLeft=(t-guide.a)/6e4*PX-60};
 const SCH={canali:'canali',guida:'guide',liste:'liste'};
-function vai(t){const B=document.body.classList;Object.keys(SCH).forEach(k=>B.toggle(SCH[k],k===t));$('t1').setAttribute('aria-pressed',t==='canali');$('t2').setAttribute('aria-pressed',t==='guida');v.controls=t!=='guida'&&!cinema();riga();
- if(t==='guida'){day=0;guide();jump(Date.now());const r=document.querySelector('.gr.on');$('gs').scrollTop=r?r.offsetTop-36:0}else if(t==='liste'){pagListe();$('liste').scrollTop=0}else{draw();info();mostraAcceso()}}
+const oriz=()=>matchMedia('(min-width:560px) and (max-height:500px)').matches;
+let da='canali',autoC=false;
+/* dove sta il video: in grande nella pagina della TV, di fianco all'elenco sugli schermi larghi, altrimenti nella barra in basso */
+function sistema(){if(TV)return;const B=document.body.classList,d=!B.contains('tv')&&!(largo()&&!B.contains('guide'));B.toggle('dock',d);v.controls=!d&&!cinema();dockTesto()}
+function vai(t,torna){const B=document.body.classList;if(t==='tv'&&largo())t='canali';
+ if(t==='tv'){if(!B.contains('tv')){da=B.contains('guide')?'guida':B.contains('liste')?'liste':'canali';B.add('tv')}$('ind').innerHTML=ic('sx')+(da==='guida'?'Guida TV':da==='liste'?'Liste':'Canali');sistema();$('sch').scrollTop=0;info();return}
+ B.remove('tv');Object.keys(SCH).forEach(k=>B.toggle(SCH[k],k===t));$('t1').setAttribute('aria-pressed',t==='canali');$('t2').setAttribute('aria-pressed',t==='guida');sistema();riga();
+ if(t==='guida'){const x=gX,y=gY;if(!torna)day=0;guide();if(torna){$('gs').scrollLeft=x;$('gs').scrollTop=y}else{jump(Date.now());const r=document.querySelector('.gr.on');$('gs').scrollTop=r?r.offsetTop-document.querySelector('.gh').offsetHeight:0}}
+ else if(t==='liste'){pagListe();$('liste').scrollTop=0}else{const y=yCh;draw();$('ch').scrollTop=y;info();mostraAcceso()}}
+const indietro=()=>vai(da,true);
 /* senza dialog di sistema: un tocco fuori chiude la finestra */
 document.addEventListener('click',e=>{const d=$('d');if(d.classList.contains('fin')&&d.open&&!d.contains(e.target)){e.stopPropagation();e.preventDefault();d.close()}},true);
-$('lente').innerHTML=ic('x');$('x').innerHTML=ic('x');$('fs').innerHTML=ic('fs');$('pl').addEventListener('click',e=>{if(document.body.classList.contains('guide')&&!e.target.closest('button,a'))vai('canali')});
+$('lente').innerHTML=ic('x');$('x').innerHTML=ic('x');$('fs').innerHTML=ic('fs')+'<b>Schermo intero</b>';$('ind').onclick=indietro;
+main.addEventListener('click',e=>{if(!document.body.classList.contains('dock')||e.target.closest('#x'))return;if(main.classList.contains('vuoto')){if(cur)guarda(cur.k)}else vai('tv')});
+$('q').addEventListener('focus',()=>document.body.classList.add('scrive'));$('q').addEventListener('blur',()=>setTimeout(()=>document.body.classList.remove('scrive'),150));
 if(!(navigator.clipboard&&navigator.clipboard.readText))$('inc').hidden=true;$('fl').onsubmit=e=>{e.preventDefault();aggiungi()};
-addEventListener('resize',()=>{guide();info()});
+addEventListener('resize',()=>{const tv=document.body.classList.contains('tv');
+ /* girando il telefono la TV va a schermo intero, e rimettendolo dritto torna com'era */
+ if(tv&&oriz()&&!cinema()&&cur&&!tvOn){schermoIntero(true);autoC=true}else if(autoC&&cinema()&&!oriz())schermoIntero(false);else if(tv&&largo()&&!cinema())vai('canali');
+ sistema();guide();info()});
 
 /* ---------- comandi ---------- */
 // Niente zoom con due dita, anche dove il browser ignora il viewport
@@ -1567,9 +1606,9 @@ if(!PC||navigator.maxTouchPoints>0){for(const g of['gesturestart','gesturechange
  document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false})}
 let tt;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)}
 $('q').oninput=()=>{quanti=600;$('lente').hidden=!$('q').value;$('ch').scrollTop=0;draw()};$('q').onkeydown=e=>{if(e.key==='Enter'){const k=document.querySelector('.c')?.dataset.k;if(k)play(k);$('q').blur()}};
-$('x').onclick=()=>{stop();main.classList.add('vuoto');say('Scegli un canale dalla lista')};
+$('x').onclick=()=>{stop();main.classList.add('vuoto');document.body.classList.remove('rip');say('Scegli un canale dalla lista')};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset,row=b.closest('.c');
- if(b.classList.contains('go'))play(row.dataset.k);
+ if(b.classList.contains('go'))guarda(row.dataset.k);
  else if(D.pref){const k=D.pref;fav.has(k)?fav.delete(k):fav.add(k);save('fav',[...fav]);draw();riga()}
  else if(D.salta)salta(+D.salta);
  else if(b.id==='fs')schermoIntero(true);
@@ -1578,7 +1617,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='more'){showOff=!showOff;draw()}
  else if(b.id==='alt'){tried=0;start((si+1)%cur.s.length)}
  else if(b.id==='pp'){start(si)}
- else if(D.play!==undefined){const f=$('d').open;if(f)$('d').close();play(D.play);if(f&&!document.body.classList.contains('canali'))vai('canali');else guide()}
+ else if(D.play!==undefined){if($('d').open)$('d').close();guarda(D.play)}
  else if(D.x!==undefined)$('d').close();
  else if(D.j){day=0;guide();const s=new Date(guide.a);s.setHours(21,0,0,0);jump(D.j==='ora'?Date.now():+s)}
  else if(D.d){day=+D.d;guide();if(day){const s=new Date(guide.a);s.setHours(21,0,0,0);jump(+s)}else jump(Date.now())}
@@ -1595,6 +1634,6 @@ const tick=async()=>{if(TV)return;if(Date.now()-lastOk>5*6e4){if(await lists())c
 setInterval(tick,60000);window.TVI_RIPRENDI=()=>{if(cur){tried=0;start(si)}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 if(PC){const ping=()=>fetch('/ping').catch(()=>{});ping();setInterval(ping,15000)}
 (()=>{const n=window.TVI_V||0,x=load('vers',2);if(n>x)setTimeout(()=>toast('TV Italia si è aggiornata: versione '+n),2500);if(n!==x){save('vers',n);save('versd',Date.now())}})();
-(async()=>{nativo({op:'pronta'});if(TV){say('Scegli un canale dall’iPad o dall’iPhone');v.controls=false;return}chips();draw();if(raw)apply();await lists();const l=C.find(c=>c.k===load('last'));if(l){cur=l;info();draw();mostraAcceso();say('<button data-play="'+l.k+'">Riprendi '+esc(l.name)+'</button>')}loadEpg();check();scaricaMie();if(!mondoD||Date.now()-mondoT>12*36e5)scaricaMondo();inVista()})();
+(async()=>{nativo({op:'pronta'});if(TV){say('Scegli un canale dall’iPad o dall’iPhone');v.controls=false;return}sistema();chips();draw();if(raw)apply();await lists();const l=C.find(c=>c.k===load('last'));if(l&&main.classList.contains('vuoto')){cur=l;document.body.classList.add('rip');info();draw();mostraAcceso();say('<button data-play="'+l.k+'">Riprendi '+esc(l.name)+'</button>')}loadEpg();check();scaricaMie();if(!mondoD||Date.now()-mondoT>12*36e5)scaricaMondo();inVista()})();
 })();
 </script></body></html>
