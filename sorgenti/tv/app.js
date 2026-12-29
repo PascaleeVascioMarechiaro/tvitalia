@@ -324,7 +324,7 @@ function reGuarda(){reLeggi(function(t,l){var p=RE.t;RE={t:t,l:l};if(t+l!==reV){
  netGuarda()})}
 /* ---- Internet manca: una schermata che aspetta e riparte da sola. Sul box fa anche scegliere la rete Wi-Fi e scrivere la password;
    la TV Samsung non lo permette alle app, quindi dice dove andare ---- */
-var NV='',NS=0,NO=[],NN='',NP='',NX=0,NY=0,NT='abc',NC=null,netDa=0,netZitta=0,netT=0,netM='',netErr='',netPart=Date.now(),netSenza=false,netGiro=0,netAcc=0;
+var NV='',NS=0,NO=[],NN='',NP='',NX=0,NY=0,NT='abc',NC=null,netDa=0,netZitta=0,netT=0,netM='',netErr='',netPart=Date.now(),netSenza=false,netGiro=0,netAcc=0,netMossa=false;/* il cursore sta sulla prima rete finche' non lo si muove */
 function conWifi(){return !!(window.NAT&&NAT.wifi)}
 function netStato(){try{return JSON.parse(NAT.wifi())}catch(e){return{m:'s',r:[]}}}
 /* due siti diversi: se non risponde nessuno dei due, Internet non arriva */
@@ -363,8 +363,8 @@ function netSistema(){toast('Scegli la rete di casa, poi torna qui con Indietro'
 function netScegli(){var s=netStato();NS=0;if(s.m==='s'||s.m==='n')return netSistema();
  if(!s.p){NV='permesso';NO=[['Continua',function(){NAT.wifiPermesso()}]];return netScheda('Fai vedere le reti Wi-Fi','Per mostrare le reti vicine Android chiede il permesso \u201cposizione\u201d. Nella finestra che si apre scegli Consenti: serve solo a questo.')}
  if(!s.g||(!s.a&&s.m==='f'))return netSistema();
- NV='reti';netT=0;NC=null;try{NAT.wifiCerca()}catch(e){}netReti()}
-function netReti(){var s=netStato(),r=(s.r||[]).sort(function(a,b){return(b.n===s.c)-(a.n===s.c)||(b.s?1:0)-(a.s?1:0)||b.d-a.d}),k=NO[NS]&&NV==='reti'&&NC?NO[NS][0]:'',i;NO=[];NC=1;
+ NV='reti';netT=0;netMossa=false;NO=[];try{NAT.wifiCerca()}catch(e){}netReti()}
+function netReti(){var s=netStato(),r=(s.r||[]).sort(function(a,b){return(b.n===s.c)-(a.n===s.c)||(b.s?1:0)-(a.s?1:0)||b.d-a.d}),k=netMossa&&NO[NS]?NO[NS][0]:'',i;NO=[];
  for(i=0;i<r.length;i++)(function(x){NO.push([x.n,function(){netRete(x)},netIcona(x.l)+'<u>'+(x.n===s.c&&RE.t==='wifi'?'in uso':x.s?'gi\u00e0 usata':x.k==='aperta'?'senza password':'')+'</u>'])})(r[i]);
  NO.push(['La mia rete non c\u2019\u00e8',netSistema]);NS=0;for(i=0;i<NO.length;i++)if(NO[i][0]===k)NS=i;
  netScheda('Scegli la rete Wi-Fi',r.length?'Muoviti con su e gi\u00f9 e premi OK sulla rete di casa.':'Cerco le reti vicine\u2026')}
@@ -390,7 +390,7 @@ function netIndietro(){if(NV==='tasti'||NV==='attesa'){clearTimeout(netT0);retur
 function netTasto(k){var f;if(k===10009||k===27||k===8)return netIndietro();
  if(NV==='tasti'){if(k>=96&&k<=105)k-=48;if(k>=48&&k<=57){netErr='';NP+=String(k-48);return disTasti()}
   if(k===37||k===39){f=netFila(NY).length;NX=(NX+(k===37?-1:1)+f)%f}else if(k===38||k===40){f=netFila(NY).length;NY=(NY+(k===38?4:1))%5;NX=Math.min(netFila(NY).length-1,Math.round(NX/Math.max(1,f-1)*(netFila(NY).length-1)))}else return;return disTasti()}
- if(NO.length&&(k===38||k===40)){NS=(NS+(k===38?-1:1)+NO.length)%NO.length;var h=$('ns').innerHTML,m=/<h1>([\s\S]*?)<\/h1><p>([\s\S]*?)<\/p>/.exec(h);netScheda(m[1],m[2])}}
+ if(NO.length&&(k===38||k===40)){netMossa=true;NS=(NS+(k===38?-1:1)+NO.length)%NO.length;var h=$('ns').innerHTML,m=/<h1>([\s\S]*?)<\/h1><p>([\s\S]*?)<\/p>/.exec(h);netScheda(m[1],m[2])}}
 function netOk(){if(NV==='tasti')netPremi();else if(NO[NS])NO[NS][1]()}
 /* con il puntatore del box */
 function netClic(x){while(x&&x.getAttribute&&!x.getAttribute('data-i')&&!x.getAttribute('data-t'))x=x.parentNode;if(!x||!x.getAttribute)return;var i=x.getAttribute('data-i'),t=x.getAttribute('data-t');if(t){t=t.split(',');NX=+t[0];NY=+t[1]}else NS=+i;netOk()}
