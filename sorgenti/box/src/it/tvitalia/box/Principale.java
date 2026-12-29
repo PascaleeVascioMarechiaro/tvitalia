@@ -77,11 +77,13 @@ public class Principale extends Activity implements Player.Listener {
     private long fpsDa;
     private int fpsResi;
     private String testo = "";
+    private Wifi wifi;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Rete.prepara(this);
+        wifi = new Wifi(this, new Wifi.Avviso() { @Override public void di(final String x) { h.post(new Runnable() { public void run() { js("window.NATW&&NATW('" + x + "')"); } }); } });
         ascoltaSchermo();
         base = new FrameLayout(this);
         base.setBackgroundColor(0xff000000);
@@ -177,6 +179,9 @@ public class Principale extends Activity implements Player.Listener {
         js("window.NATI&&NATI(" + e + ",'')");
     }
 
+    @Override public void onRequestPermissionsResult(int n, String[] p, int[] r) { super.onRequestPermissionsResult(n, p, r); if (n == Wifi.PERMESSO) js("window.NATW&&NATW('permesso')"); }
+    @Override protected void onActivityResult(int n, int e, android.content.Intent d) { super.onActivityResult(n, e, d); if (n == Wifi.FINESTRA) wifi.risposta(e, d); }
+
     /** Vero quando l'app e' sullo schermo. */
     static volatile boolean davanti, aperta;
     private static boolean ascolta;
@@ -211,6 +216,14 @@ public class Principale extends Activity implements Player.Listener {
                 return "wifi " + l;
             } catch (Exception e) { return ""; }
         }
+        // ---- Wi-Fi scelto dall'app ----
+        @JavascriptInterface public String wifi() { return wifi.stato(); }
+        @JavascriptInterface public void wifiPermesso() { wifi.chiedi(); }
+        @JavascriptInterface public void wifiCerca() { wifi.cerca(); }
+        @JavascriptInterface public boolean wifiAccendi() { return wifi.accendi(); }
+        @JavascriptInterface public void wifiCollega(String nome, String password, String tipo) { wifi.collega(nome, password, tipo); }
+        @JavascriptInterface public void wifiFatto() { wifi.rimetti(false); }
+        @JavascriptInterface public boolean wifiImpostazioni() { return wifi.impostazioni(); }
         /** 0 spento, 1 acceso, 2 acceso ma manca il permesso. */
         @JavascriptInterface public int avvio() { return Avvio.stato(Principale.this); }
         /** Mette o toglie TV Italia tra le schermate iniziali e apre la scelta di Android. */
@@ -417,12 +430,13 @@ public class Principale extends Activity implements Player.Listener {
     @Override protected void onStart() {
         super.onStart();
         davanti = aperta = true;
-        attivo = true; intero();
+        attivo = true; intero(); wifi.via();
         if (web != null) { web.onResume(); js("NATV(1)"); }
     }
     @Override protected void onStop() {
         davanti = false;
         attivo = false;
+        wifi.basta();
         js("NATV(0)");
         ferma();
         if (p != null) { p.release(); p = null; }

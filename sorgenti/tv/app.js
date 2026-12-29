@@ -94,7 +94,7 @@ function flusso(u,serio,cb){function lista(M){get(M,8000,function(e,t){if(e)retu
    if(t.indexOf('#EXT-X-STREAM-INF')<0)return serio?pezzo(assoluto(primaRiga(t,true),M),cb):cb(true);
    var V=assoluto(primaRiga(t),M);get(V,8000,function(e,t){if(e)return cb(/HTTP [45]/.test(e)?false:null);if(t.indexOf('#EXTINF')<0)return cb(false);serio?pezzo(assoluto(primaRiga(t,true),V),cb):cb(true)})})}
  if(/relinker/i.test(u))get(rai(u),8000,function(e,t){var m=/<url[^>]*type="content"[^>]*>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)/.exec(t||'');if(!m)return cb(e?null:false);lista(m[1].replace(/&amp;/g,'&'))});else lista(u)}
-function controlla(){if(ckOn||!C.length)return;ckOn=true;ckT=Date.now();var q=[],i,n=0,vivi=1;for(i=0;i<C.length;i++)if(C[i].g!=='Locali'&&C[i]!==cur)q.push(C[i]);
+function controlla(){if(ckOn||!C.length||RE.t==='niente')return;ckOn=true;ckT=Date.now();var q=[],i,n=0,vivi=1;for(i=0;i<C.length;i++)if(C[i].g!=='Locali'&&C[i]!==cur)q.push(C[i]);
  function uno(){var c=q.shift();if(!c){if(!--vivi){ckOn=false;save('dead',dead);save('vivo',vivo);if(aperto==='pan')disegna()}return}
   var j=0;(function f(){flusso(c.s[j].url,false,function(ok){if(ok===false&&++j<c.s.length)return f();
     if(ok){vivo[c.k]=Date.now();delete dead[c.k]}else if(ok===false&&!(c===cur&&motore&&$('msg').style.display!=='block')){dead[c.k]=Date.now();delete vivo[c.k]}
@@ -229,7 +229,9 @@ function apri(id,u){var finito=false;function male(p){if(finito||id!==run)return
  h.loadSource(u);h.attachMedia(v)}
 function fallito(){var c=cur;prQ='auto';if(++tentati<c.s.length)return avvia((si+1)%c.s.length);
  ferma();var id=run,i,prec=JSON.stringify(c.s);
+ if(RE.t==='niente'){dire('Aspetto la rete\u2026');rit=setTimeout(function(){if(id===run){tentati=0;avvia(0)}},10000);return}
  dead[c.k]=Date.now();save('dead',dead);
+ prova(function(ok){if(ok)return;delete dead[c.k];save('dead',dead);if(id===run&&aperto!=='rete'&&Date.now()>netZitta&&RE.t!=='niente')apriNet('linea')});
  dire(esc(c.name)+' ora non risponde.<br>'+(motivo?motivo+'<br>':'')+'Riprovo da solo ogni 30 secondi.<br>Su / Gi\u00f9 per cambiare canale.');
  aggiorna(function(){if(id===run&&JSON.stringify(cur.s)!==prec){tentati=0;avvia(0)}});
  rit=setTimeout(function(){if(id===run){tentati=0;avvia(0)}},30000)}
@@ -318,19 +320,92 @@ function reDisegno(){var s='<svg viewBox="0 0 24 24" fill="none" stroke="current
 function reHtml(){return RE.t==='wifi'||RE.t==='cavo'||RE.t==='niente'?reDisegno()+reNome():''}
 function reMostra(){var i,e,a=['rete','rete2','g7'];for(i=0;i<3;i++){e=$(a[i]);if(e){e.innerHTML=reHtml();e.className='re'+(RE.t==='niente'?' ko':'')}}}
 function reGuarda(){reLeggi(function(t,l){var p=RE.t;RE={t:t,l:l};if(t+l!==reV){reV=t+l;reMostra()}
- if(p===t||!p)return;if(t==='niente'){nota('rete persa');toast('Internet assente. Controlla il Wi-Fi o il cavo di rete')}else if(p==='niente'){nota('rete tornata');toast('Internet \u00e8 tornato');if(cur&&!spostato)avvia(si);if(!guidaOk||guidaE)guida()}})}
+ if(p!==t){if(t==='niente')nota('rete assente');else if(p==='niente'){nota('rete tornata');if(aperto!=='rete'){toast('Internet \u00e8 tornato');if(!spostato)netRiparti()}}}
+ netGuarda()})}
+/* ---- Internet manca: una schermata che aspetta e riparte da sola. Sul box fa anche scegliere la rete Wi-Fi e scrivere la password;
+   la TV Samsung non lo permette alle app, quindi dice dove andare ---- */
+var NV='',NS=0,NO=[],NN='',NP='',NX=0,NY=0,NT='abc',NC=null,netDa=0,netZitta=0,netT=0,netM='',netErr='',netPart=Date.now(),netSenza=false,netGiro=0,netAcc=0;
+function conWifi(){return !!(window.NAT&&NAT.wifi)}
+function netStato(){try{return JSON.parse(NAT.wifi())}catch(e){return{m:'s',r:[]}}}
+/* due siti diversi: se non risponde nessuno dei due, Internet non arriva */
+function prova(cb){var n=2,f=function(e){if(!cb)return;if(!e||--n===0){var c=cb;cb=null;c(!e)}};get(CASA+'versione.json?'+Date.now(),8000,f);get('https://www.raiplay.it/dirette.json?'+Date.now(),8000,f)}
+function inMoto(){return !!(motore&&$('msg').style.display!=='block'&&Date.now()-ultimo<9000)}
+/* chiamata a ogni lettura della rete */
+function netGuarda(){var n=Date.now();
+ if(RE.t!=='niente'){netDa=0;if(aperto==='rete'&&(NV==='attesa'?netSu():netM==='via'))netTornata();return}
+ if(aperto==='rete'&&NV==='avviso'&&netM==='linea')return apriNet('via');
+ if(!netDa){netDa=n;if(n-netPart<9000)netSenza=true}
+ /* fino ad Android 9 il Wi-Fi si riaccende e si ricollega senza chiedere niente a nessuno */
+ if(conWifi()&&n-netAcc>25000&&NV!=='attesa'){netAcc=n;try{NAT.wifiAccendi()}catch(e){}}
+ /* appena acceso il box la rete puo' metterci qualche secondo */
+ if(aperto!=='rete'&&n>netZitta&&!inMoto()&&n-netDa>(n-netPart<30000?12000:6000))apriNet('via')}
+/* cambiando rete da collegati conta solo quella nuova */
+function netSu(){var c=netStato().c;return c?c===NN:!netEra}
+function netTornata(){var n=NV==='attesa'?NN:'';if(conWifi())try{NAT.wifiFatto()}catch(e){}chiudi();toast(n?'Collegato a '+n:'Internet \u00e8 tornato');netRiparti()}
+function netRiparti(){tentati=0;if(cur&&!inMoto())avvia(0);if(Date.now()-listeT>6e5||netSenza)aggiorna();if(!guidaOk||guidaE)guida();if(netSenza){netSenza=false;agT=0;sveglio()}}
+/* tutti i flussi di un canale hanno fallito: e' il canale o e' Internet? */
+function netDubbio(si,no){if(RE.t==='niente')return si();prova(function(ok){if(ok)no();else si()})}
+function apriNet(m){chiudi();aperto='rete';netM=m;NS=0;netErr='';show('net',1);if(m==='reti')netScegli();else netAvviso();clearInterval(netGiro);
+ netGiro=setInterval(function(){if(aperto!=='rete')return clearInterval(netGiro);reGuarda();if(aperto!=='rete')return;if(NV==='reti'&&++netT%5===0){try{NAT.wifiCerca()}catch(e){}netReti()}else if(NV==='avviso'&&netM==='linea'&&++netT%4===0)prova(function(ok){if(ok&&aperto==='rete'&&NV==='avviso')netTornata()})},2000)}
+function netAvviso(){NV='avviso';NO=[];var s=conWifi()?netStato():null,box=!!window.NAT,chi=box?'Il box':'La TV',t,p;
+ if(netM==='linea'){t='Internet non arriva';p=chi+(RE.t==='wifi'?' \u00e8 collegato al Wi-Fi':RE.t==='cavo'?' \u00e8 collegato con il cavo':' \u00e8 acceso')+', ma il modem non \u00e8 in linea. Spegni il modem, aspetta dieci secondi e riaccendilo.';if(!box)p=p.replace('collegato','collegata').replace('acceso','accesa')}
+ else{t=chi+' non \u00e8 collegat'+(box?'o':'a')+' a Internet';
+  p=box?'Se si \u00e8 appena acceso, aspetta qualche secondo. Se hai cambiato modem o password, scegli di nuovo la rete.':'Controlla che il modem sia acceso. Se hai cambiato modem o password, scegli di nuovo la rete:<span><em>1</em>premi il tasto Home del telecomando</span><span><em>2</em>apri Impostazioni, poi Rete (pu\u00f2 essere dentro Generali)</span><span><em>3</em>scegli Apri impostazioni di rete, poi Wireless</span>'}
+ if(s&&s.m!=='n'){if(s.m==='d'&&!s.a)NO.push(['Accendi il Wi-Fi',function(){NAT.wifiAccendi();toast('Accendo il Wi-Fi\u2026');setTimeout(function(){if(aperto==='rete')netScegli()},3500)}]);else NO.push(['Scegli la rete Wi-Fi',netScegli])}
+ NO.push(['Riprova adesso',function(){toast('Riprovo\u2026');reGuarda();prova(function(ok){if(aperto!=='rete'||NV!=='avviso')return;if(ok)netTornata();else toast('Ancora niente. Continuo a provare')})}]);
+ if(s)NO.push(['Impostazioni di rete del box',netSistema]);else if(box&&NAT.altreApp){p+=' La rete si sceglie nelle impostazioni del box.';NO.push(['Apri le altre app del box',function(){NAT.altreApp()}])}
+ netScheda(t,p+(box?'<br>':'')+'Appena la rete torna, TV Italia riparte da sola.')}
+function netScheda(t,p,H){NS=Math.max(0,Math.min(NS,NO.length-1));var h='<div id="ns">'+netIcona()+'<h1>'+t+'</h1><p>'+p+'</p></div><div id="nd"'+(NO.length<5?' class="po"':'')+'>'+(H||''),i,a=Math.max(0,Math.min(NS-5,NO.length-9));
+ for(i=a;i<Math.min(a+9,NO.length);i++)h+='<div class="nr'+(i===NS?' f':'')+'" data-i="'+i+'">'+(NO[i][2]||'')+'<b>'+esc(NO[i][0])+'</b></div>';$('net').innerHTML=h+'</div>'}
+function netIcona(l){var o=function(n){return l>=0&&l<n?' stroke-opacity=".28"':''},no=!(l>=0);return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(no?1.5:2)+'" stroke-linecap="round"><path d="M8.5 15.5a5 5 0 0 1 7 0"'+o(2)+'/><path d="M5.5 12a9 9 0 0 1 13 0"'+o(3)+'/><path d="M2.5 8.6a13.4 13.4 0 0 1 19 0"'+o(4)+'/><circle cx="12" cy="19" r="1" fill="currentColor"/>'+(no&&NV==='avviso'?'<path d="M4 3l16 18"/>':'')+'</svg>'}
+/* dalle impostazioni del box si torna qui con Indietro, e l'app riparte */
+function netSistema(){toast('Scegli la rete di casa, poi torna qui con Indietro',8000);setTimeout(function(){if(!NAT.wifiImpostazioni())toast('Questo box non fa aprire le sue impostazioni da qui')},2200)}
+function netScegli(){var s=netStato();NS=0;if(s.m==='s'||s.m==='n')return netSistema();
+ if(!s.p){NV='permesso';NO=[['Continua',function(){NAT.wifiPermesso()}]];return netScheda('Fai vedere le reti Wi-Fi','Per mostrare le reti vicine Android chiede il permesso \u201cposizione\u201d. Nella finestra che si apre scegli Consenti: serve solo a questo.')}
+ if(!s.g||(!s.a&&s.m==='f'))return netSistema();
+ NV='reti';netT=0;NC=null;try{NAT.wifiCerca()}catch(e){}netReti()}
+function netReti(){var s=netStato(),r=(s.r||[]).sort(function(a,b){return(b.n===s.c)-(a.n===s.c)||(b.s?1:0)-(a.s?1:0)||b.d-a.d}),k=NO[NS]&&NV==='reti'&&NC?NO[NS][0]:'',i;NO=[];NC=1;
+ for(i=0;i<r.length;i++)(function(x){NO.push([x.n,function(){netRete(x)},netIcona(x.l)+'<u>'+(x.n===s.c&&RE.t==='wifi'?'in uso':x.s?'gi\u00e0 usata':x.k==='aperta'?'senza password':'')+'</u>'])})(r[i]);
+ NO.push(['La mia rete non c\u2019\u00e8',netSistema]);NS=0;for(i=0;i<NO.length;i++)if(NO[i][0]===k)NS=i;
+ netScheda('Scegli la rete Wi-Fi',r.length?'Muoviti con su e gi\u00f9 e premi OK sulla rete di casa.':'Cerco le reti vicine\u2026')}
+function netRete(x){NN=x.n;if(x.k==='altro')return netSistema();NP='';NC=x;if(x.k==='aperta'||x.s)netCollega();else netTasti()}
+/* tastiera: lettere, maiuscole e simboli; i numeri si scrivono anche dal telecomando */
+var KT={abc:['1234567890','qwertyuiop','asdfghjkl','zxcvbnm.-_'],ABC:['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM.-_'],sim:['!@#$%^&*()','-_=+[]{}<>','/\\|~`.,:;\'','?"\u20ac\u00a3\u00e0\u00e8\u00e9\u00ec\u00f2\u00f9']};
+function netFila(y){return y<4?KT[NT][y].split(''):[NT==='abc'?'MAIUSCOLE':'minuscole',NT==='sim'?'Lettere':'Simboli','Spazio','Cancella','Collega']}
+function netTasti(e){NV='tasti';netErr=e||'';NT='abc';NX=0;NY=1;disTasti()}
+function disTasti(){var h='<div id="nk"><h1>Password di '+esc(NN)+'</h1><p'+(netErr?' class="ko"':'')+'>'+(netErr||'Di solito \u00e8 scritta sotto il modem.')+'</p><div id="np">'+esc(NP)+'<i></i></div>',x,y,f;
+ for(y=0;y<5;y++){f=netFila(y);h+='<div class="nf'+(y===4?' g':'')+'">';for(x=0;x<f.length;x++)h+='<span class="'+(x===NX&&y===NY?'f':'')+(f[x]==='Collega'?' c':'')+'" data-t="'+x+','+y+'">'+esc(f[x])+'</span>';h+='</div>'}$('net').innerHTML=h+'</div>'}
+function netPremi(){var t=netFila(NY)[NX];netErr='';if(NY<4)NP+=t;else if(NX===0)NT=NT==='abc'?'ABC':'abc';else if(NX===1)NT=NT==='sim'?'abc':'sim';else if(NX===2)NP+=' ';else if(NX===3)NP=NP.slice(0,-1);else if(NP.length<8)netErr='La password ha almeno 8 caratteri.';else return netCollega();disTasti()}
+var netEra=false;
+function netCollega(){netEra=RE.t==='wifi';NV='attesa';NO=[];var n=NN,t0=Date.now();netScheda('Mi collego a '+esc(n),netStato().m==='f'?'Se Android chiede conferma scegli Salva. Poi aspetta qualche secondo.':'Aspetta qualche secondo.');
+ clearTimeout(netT0);netT0=setTimeout(function(){if(aperto==='rete'&&NV==='attesa'&&NN===n)netMale('Non riesco a collegarmi. Controlla la password e riprova.')},45000);try{NAT.wifiCollega(NN,NP,NC.k)}catch(e){netMale('Il box non lo permette.')}}
+var netT0=0;
+function netMale(s){if(NC&&NC.k!=='aperta'){var p=NP;netTasti(s);NP=p;disTasti()}else{toast(s);netScegli()}}
+/* avvisi che arrivano dal box */
+window.NATW=function(x){if(x==='rete')return setTimeout(reGuarda,400);if(aperto!=='rete')return;
+ if(x==='permesso'&&NV==='permesso'){if(netStato().p)netScegli();else netSistema()}
+ else if(x==='reti'&&NV==='reti')netReti();
+ else if(NV==='attesa'){if(x==='password')netMale('La password non \u00e8 giusta.');else if(x==='annullato')netMale('Collegamento annullato.');else if(x==='no'){toast('Questa rete si cambia dalle impostazioni del box');netScegli();setTimeout(netSistema,1500)}}};
+function netIndietro(){if(NV==='tasti'||NV==='attesa'){clearTimeout(netT0);return netScegli()}if((NV==='reti'||NV==='permesso')&&netM!=='reti'){NS=0;return netAvviso()}netZitta=Date.now()+12e4;chiudi()}
+function netTasto(k){var f;if(k===10009||k===27||k===8)return netIndietro();
+ if(NV==='tasti'){if(k>=96&&k<=105)k-=48;if(k>=48&&k<=57){netErr='';NP+=String(k-48);return disTasti()}
+  if(k===37||k===39){f=netFila(NY).length;NX=(NX+(k===37?-1:1)+f)%f}else if(k===38||k===40){f=netFila(NY).length;NY=(NY+(k===38?4:1))%5;NX=Math.min(netFila(NY).length-1,Math.round(NX/Math.max(1,f-1)*(netFila(NY).length-1)))}else return;return disTasti()}
+ if(NO.length&&(k===38||k===40)){NS=(NS+(k===38?-1:1)+NO.length)%NO.length;var h=$('ns').innerHTML,m=/<h1>([\s\S]*?)<\/h1><p>([\s\S]*?)<\/p>/.exec(h);netScheda(m[1],m[2])}}
+function netOk(){if(NV==='tasti')netPremi();else if(NO[NS])NO[NS][1]()}
+/* con il puntatore del box */
+function netClic(x){while(x&&x.getAttribute&&!x.getAttribute('data-i')&&!x.getAttribute('data-t'))x=x.parentNode;if(!x||!x.getAttribute)return;var i=x.getAttribute('data-i'),t=x.getAttribute('data-t');if(t){t=t.split(',');NX=+t[0];NY=+t[1]}else NS=+i;netOk()}
 setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
 function sezAvvio(sez,voce){var a;if(window.NAT){if(!NAT.avvio)return;a=NAT.avvio();sez('All\u2019accensione',a===2?'Manca un permesso: premi OK':a===3?'Il box ha bloccato l\u2019apertura: premi OK':'');
   voce('Apri TV Italia da sola',a===1||a===4,function(){if(a===2||a===3)return mostraPasso(a);if(a===4){NAT.casa(false);return toast('TV Italia non \u00e8 pi\u00f9 la schermata iniziale')}NAT.impostaAvvio(a===0);toast(a===0?'Alla prossima accensione si apre da sola':'All\u2019accensione non si apre pi\u00f9')});
   if(a===4)voce('Altre app del box',false,function(){NAT.altreApp()})}
  else sez('All\u2019accensione','Per aprirla da sola: Impostazioni, Sistema, Impostazioni avanzate, Esecuzione automatica ultima applicazione')}
-var LETTORE=8;
+var LETTORE=9;
 /* una schermata sola, con un solo tasto, quando manca qualcosa: 1 app da installare, 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire. All'avvio compare al massimo tre volte */
 var PA=0,paT=0;
 function mostraPasso(n){var da=n,c,P;if(!window.NAT)return;if(!n)n=appVecchia()?1:NAT.avvio?NAT.avvio():0;if(n<1||n>3||n===1&&!appVecchia())return;
  c=load('passi',{});if(!da){if((c[n]||0)>2||aperto&&aperto!=='bar')return;c[n]=(c[n]||0)+1;save('passi',c)}
- P=[0,['Installa l\u2019aggiornamento','Serve per aprire TV Italia quando accendi il box e per ascoltare le radio.<br>Quando Android lo chiede scegli Installa e, alla fine, Apri.','Installa'],
+ P=[0,['Installa l\u2019aggiornamento',(NAT.versione()<8?'Serve per aprire TV Italia quando accendi il box e per ascoltare le radio.':'Serve per scegliere la rete Wi-Fi da TV Italia quando Internet manca.')+'<br>Quando Android lo chiede scegli Installa e, alla fine, Apri.','Installa'],
   ['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli TV Italia Box e attivalo, poi torna qui con Indietro.','Dai il permesso'],
   ['Il box non ha aperto TV Italia','Alcuni box lo bloccano. Si risolve usando TV Italia come schermata iniziale: scegli TV Italia Box e, se lo chiede, Sempre. Le altre app restano nelle opzioni.','Usa come schermata iniziale']][n];
  chiudi();PA=n;aperto='passo';$('pas').innerHTML='<h1>'+P[0]+'</h1><p>'+P[1]+'</p><b>'+P[2]+'</b><u>Indietro: pi\u00f9 tardi</u>';show('pas',1)}
@@ -376,7 +451,7 @@ function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;
  function voce(n,on,fa,cl,coda){H+='<div class="o'+(cl?' '+cl:'')+(OL.length===(pr?0:oz)?' f':'')+'"><i>'+(on?'\u2713':'')+'</i>'+esc(n)+(coda||'')+'</div>';OL.push(fa)}
  function sez(t,nota){H+='<div class="ot">'+t+(nota?'<span>'+nota+'</span>':'')+'</div>'}
  if(pr)oz=0;
- function sezAgg(){sez('Aggiornamento',appVecchia()?'C\u2019\u00e8 una versione nuova. Premi OK, poi Installa e poi Apri':'TV Italia si aggiorna da sola');voce(agg?'Controllo\u2026':'Aggiorna',false,aggiornaTutto);}
+ function sezAgg(){sez('Aggiornamento',appVecchia()?'C\u2019\u00e8 una versione nuova. Premi OK, poi Installa e poi Apri':'TV Italia si aggiorna da sola');voce(agg?'Controllo\u2026':'Aggiorna',false,aggiornaTutto)}
  if(appVecchia())sezAgg();
  if(a.length>1)sez('Audio');if(a.length>1)for(i=0;i<a.length;i++)(function(t){voce(t.n,t.on,function(){h.audioTrack=t.i;prA=t.n;save('audio',prA)})})(a[i]);
  if(s.length){sez('Sottotitoli');voce('No',!subT,function(){mettiS(null);prS='';okS=true;save('sub','')});for(i=0;i<s.length;i++)(function(t){voce(t.n,t.on,function(){mettiS(t);prS=t.n;okS=true;save('sub',prS)})})(s[i])}
@@ -389,6 +464,7 @@ function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;
  var w=finestra(),d=w?w.z-w.a:0,re=ritardo();
  if(d>35){sez('Ti sei perso qualcosa?',re>12?'Stai guardando '+durata(re)+' fa':'');
   voce('Vai indietro di 30 secondi',false,function(){indietro(30)});x=inizioProg();if(x)voce('Rivedi dall\u2019inizio: '+x.t,false,function(){spostaA(x.p);toast('Riparte dall\u2019inizio');chiudi()});if(d>150)voce('Scegli da dove ripartire',false,apriTempo);if(re>12)voce('Torna alla diretta',false,function(){inDiretta();chiudi()})}
+ if(conWifi()&&netStato().m!=='n'){sez('Rete',reNome());voce('Cambia rete Wi-Fi',false,function(){apriNet('reti')})}
  sezAvvio(sez,voce);
  if(!appVecchia())sezAgg();
  H+='<div class="ob">Versione '+(window.TVI_V||'')+quando()+'</div>';
@@ -399,7 +475,7 @@ function disOpz(){var a=tracceA(),s=tracceS(),l=livelli(),i,x,H='',f={},pr=oz<0;
 /* ---- schermo ---- */
 var mondoE=0,aperto='',col='li',gi=0,sel=0,L=[],barT=0,tT=0,gs=0;
 function toast(s,ms){$('toast').innerHTML=esc(s);show('toast',1);clearTimeout(tT);tT=setTimeout(function(){show('toast',0)},ms||5000)}
-function chiudi(){aperto='';show('pan',0);show('gui',0);show('gv',0);show('opz',0);show('tmp',0);show('bar',0);show('pas',0);clearTimeout(barT)}
+function chiudi(){aperto='';show('pan',0);show('gui',0);show('gv',0);show('opz',0);show('tmp',0);show('bar',0);show('pas',0);show('net',0);NV='';clearTimeout(barT)}
 var fpsN=0,fpsT=0;
 /* risoluzione dal video, fps contati nei pezzi ricevuti (o dichiarati dal canale), velocita' dichiarata */
 function qualita(){var o=[],l=null,f=0;try{if(motore&&h){l=h.levels&&h.levels[h.currentLevel];if(v.videoHeight)o.push(v.videoWidth+'\u00d7'+v.videoHeight);
@@ -468,12 +544,13 @@ var cifre='',nT=0;
 function cifra(n){cifre=(cifre+n).slice(-3);$('num').innerHTML=cifre;show('num',1);clearTimeout(nT);nT=setTimeout(function(){var n=+cifre,i,c=null;cifre='';show('num',0);
  for(i=0;i<C.length;i++)if(C[i].num===n&&(!c||(spento(c)&&!spento(C[i]))))c=C[i];if(c){chiudi();vai(c)}else toast('Nessun canale con il numero '+n)},1500)}
 function ok(){if(aperto==='pan'){if(col==='gr'){col='li';sel=0;disegna()}else if(L[sel]&&L[sel].paese){paese=L[sel].paese;sel=0;L=[];disegna()}else if(L[sel]){var c=L[sel];chiudi();if(c!==cur||!motore)vai(c);else apriBarra()}}
- else if(aperto==='guida')okGuida();else if(aperto==='gui')chiudi();else if(aperto==='opz'){if(OL[oz]){OL[oz]();setTimeout(function(){if(aperto==='opz')disOpz()},120)}}else if(aperto==='tempo')daQui();else if(aperto==='passo')passoOk();else if(aperto==='bar')apriOpz();else apriBarra()}
+ else if(aperto==='guida')okGuida();else if(aperto==='gui')chiudi();else if(aperto==='opz'){if(OL[oz]){OL[oz]();setTimeout(function(){if(aperto==='opz')disOpz()},120)}}else if(aperto==='tempo')daQui();else if(aperto==='passo')passoOk();else if(aperto==='rete')netOk();else if(aperto==='bar')apriOpz();else apriBarra()}
 function suPaesi(){var p='p:'+paese,i;paese='';L=lista(GRUPPI[gi]);sel=0;for(i=0;i<L.length;i++)if(L[i].k===p)sel=i;disegna()}
 function muovi(d){if(col==='gr'){paese='';gi=(gi+d+GRUPPI.length)%GRUPPI.length;sel=0;L=[]}else if(L.length)sel=(sel+d+L.length)%L.length;disegna()}
 var okT=0,okGiu=false,okLungo=false;
 document.addEventListener('keydown',function(e){var k=e.keyCode;
- if(k===13){if(!okGiu){okGiu=true;okLungo=false;okT=setTimeout(function(){okLungo=true;var c=aperto==='pan'&&col==='li'?L[sel]:cur;if(!c||!c.paese)preferito(c)},800)}e.preventDefault();return}
+ if(k===13){if(!okGiu){okGiu=true;okLungo=false;okT=setTimeout(function(){if(aperto==='rete')return;okLungo=true;var c=aperto==='pan'&&col==='li'?L[sel]:cur;if(!c||!c.paese)preferito(c)},800)}e.preventDefault();return}
+ if(aperto==='rete'){netTasto(k);e.preventDefault();return}
  if(aperto==='passo'&&k!==10009&&k!==27&&k!==8)return;
  if((k===48||k===96)&&aperto==='opz'){dett=!dett;disOpz();$('oz').scrollTop=dett?9999:0;if(e.preventDefault)e.preventDefault();return}
  if(k>=48&&k<=57){cifra(k-48);return}
