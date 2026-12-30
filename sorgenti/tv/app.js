@@ -17,7 +17,7 @@ function alleOre(t,g,o,m){var d=ita(t),x=new Date(Date.UTC(d.getUTCFullYear(),d.
 function hm(t){var d=ita(t);return('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2)}
 function show(id,on){$(id).style.display=on?'block':'none'}
 function trim(s){return s.replace(/^\s+|\s+$/g,'')}
-var C=[],epg={},fav=load('fav',{}),dead=load('dead',{}),cur=null,prima=null,raw=load('raw',null)||window.SEME;
+var C=[],epg={},fav=load('fav',{}),dead=load('deadV',0)<35?{}:load('dead',{}),cur=null,prima=null,raw=load('raw',null)||window.SEME;
 
 function get(u,ms,cb){var x=new XMLHttpRequest(),done=false;function f(e,t){if(done)return;done=true;clearTimeout(tm);cb(e,t,x)}
  var tm=setTimeout(function(){f('tempo scaduto');try{x.abort()}catch(e){}},ms);
@@ -55,6 +55,8 @@ function applica(){C=build(parse(raw[0]),parse(raw[1]));if(cur)cur=trova(cur.k)|
 var listeT=0;function aggiorna(cb){listeT=Date.now();var n=2,t=[raw[0],raw[1]];function f(i){return function(e,x){if(!e&&x.indexOf('#EXTINF')>=0)t[i]=x;
   if(!--n){var ch=t[0]!==raw[0]||t[1]!==raw[1];if(ch){raw=t;save('raw',raw);applica()}if(cb)cb(ch)}}}
  get(FREE,15000,f(0));get(ORG,15000,f(1))}
+/* fino alla 34 il box segnava fermi anche i canali buoni: quell'elenco si butta una volta */
+if(load('deadV',0)<35){save('dead',dead);save('deadV',35)}
 function morto(c){var d=dead[c.k];return !!d&&Date.now()-d<3*36e5}
 function spento(c){return morto(c)&&!naz(c)&&!fav[c.k]}
 /* ---- canali dal mondo: elenco curato di canali gratuiti, diviso per paese ---- */
@@ -437,10 +439,10 @@ var RAMO='https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/',
  APPB=[{k:'brw',p:'it.tvitalia.surfing',v:5,t:'Browser con adblock',d:'Per i siti che non vanno in Siti. Usa lo stesso foglio.',mb:130,u:RAMO+'app-box/browser-5/',s:'arm64-v8a:4891f4275e8886ee93889f7eca312b4b8982dfa1bd90489eac506152856d4503:135502771:2,armeabi-v7a:1281b623df5fd21a3b855b71f57c8c2426a029fb54bb5ac91990cf2aa77ddeb1:131333073:2'},
   {k:'cam',p:'it.tvitalia.telecamere',v:1,t:'Telecamere',d:'Le telecamere di casa e le registrazioni.',mb:1,u:RAMO+'app-box/telecamere-1/',s:'tutti:a00a1c73387cfa6f3b87799d88c914a8d8df6b33fea66e678b0c84cd01e9fa10:66113:1'},
   {k:'yt',p:'it.tvitalia.youtube',v:3,t:'YouTube senza pubblicit\u00e0',d:'Salta anche gli sponsor. Le opzioni si aprono con Menu.',mb:1,u:RAMO+'app-box/youtube-3/',s:'tutti:0d85c0379b86803395decbe677cd856d7a67749d3f11e96a6ebe8b2c630d24b7:41537:1'}],
- appN={},appT={},zona='';
+ appN={},appT={},zonaI='';
 function appErr(a,n){return n===101?'Se Android lo chiede, premi Installa.':n===102?'Consenti a '+ANDR+' di installare app, torna qui e premi di nuovo Installa. Il file \u00e8 gi\u00e0 scaricato.':n===-1?'Scaricamento interrotto: premi Installa e riparte da dov\u2019era.':n===-2?'Non c\u2019\u00e8 abbastanza spazio sul box.':n===-3?'Questo box non pu\u00f2 usare questa app.':n===-4?'Il file \u00e8 arrivato rovinato. Riprova.':n===303?'Installazione annullata. Il file resta sul box: puoi riprovare senza riscaricarlo.':'Android non l\u2019ha installata (errore '+(n-300)+').'}
 window.NATA=function(p,n){var i,a;for(i=0;i<APPB.length;i++)if(APPB[i].p===p)a=APPB[i];if(!a)return;
- if(n>=0&&n<=100)appN[p]=n;else{delete appN[p];appT[p]=n===200?'':appErr(a,n);if(aperto!=='imp'||zona!=='app')toast(n===200?a.t+': fatto. Si apre da Impostazioni, App per il box':a.t+'. '+appT[p],9000)}
+ if(n>=0&&n<=100)appN[p]=n;else{delete appN[p];appT[p]=n===200?'':appErr(a,n);if(aperto!=='imp'||zonaI!=='app')toast(n===200?a.t+': fatto. Si apre da Impostazioni, App per il box':a.t+'. '+appT[p],9000)}
  if(aperto==='imp')disImp()};
 function appOk(a){return function(){var v=NEG.versione(a.p),k;if(v>=a.v){chiudi();if(!NEG.apri(a.p))toast('Non si apre. Riprova tra poco');return}
  for(k in appN)if(k!==a.p)return toast('Aspetta che finisca l\u2019altra app');if(appN[a.p]!==undefined)return;appN[a.p]=0;appT[a.p]='';NEG.installa(a.p,a.u,a.s)}}
@@ -511,7 +513,7 @@ function okOpz(){var x=OC[oc]&&OC[oc].v[or];if(!x)return;x.fa();if(aperto==='opz
 var IL=[],ir=0;
 function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia(),nv;
  function riga(k,t,s,b,fa,on){R.push({k:k,t:t,s:s,b:b,fa:fa,on:on})}
- if(zona==='app'){righeApp(riga);return R}
+ if(zonaI==='app'){righeApp(riga);return R}
  if(o&&o.m!=='n')riga('rete','Rete',reNome()||'Collegata','Cambia rete Wi-Fi',function(){if(netStato().m==='s'){chiudi();netSistema()}else apriNet('reti')});else riga('rete','Rete',reNome()||'Collegata');
  if(window.NAT&&NAT.avvio){a=NAT.avvio();
   riga('acc','Apri TV Italia quando accendi il box',a===2?'Manca un permesso: premi OK per darlo.':a===3?'Il box ha bloccato l\u2019apertura: premi OK per risolvere.':a===4?'TV Italia \u00e8 la schermata iniziale del box.':a===1?'Quando accendi il box parte da sola.':'Adesso va aperta a mano.',a===2||a===3?'Sistema':'',function(){if(a===2||a===3)return mostraPasso(a);if(a===4){NAT.casa(false);return toast('TV Italia non \u00e8 pi\u00f9 la schermata iniziale')}NAT.impostaAvvio(a===0)},a===1||a===4);
@@ -524,10 +526,10 @@ function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia(),nv;
  if(window.NEG&&NEG.versione('it.tvitalia.box'))riga('via','Togli la TV Italia vecchia','Si chiama TV Italia Box. Toglila quando qui funziona tutto.','Togli',function(){NEG.togli()});
  riga('info','Dettagli tecnici',dett?(guidaE?'Guida TV: '+guidaE:guidaB?'Guida TV presa alle '+hm(guidaB):'Guida TV in arrivo')+'. Interruzioni '+blocchi+', cambi di qualit\u00e0 '+cambi+(h&&h.bandwidthEstimate?', rete '+(h.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':'')+(window.NAT&&NAT.box?'. '+NAT.box():''):'Servono solo se qualcosa non va.',dett?'Nascondi':'Mostra',function(){dett=!dett});
  return R}
-function apriImp(z){chiudi();zona=z==='app'?z:'';aperto='imp';dett=false;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}
-function disImp(){var i,x,H='<h1>'+(zona?'App per il box':'Impostazioni')+'</h1>';IL=righeImp();ir=Math.min(ir,IL.length-1);
+function apriImp(z){chiudi();zonaI=z==='app'?z:'';aperto='imp';dett=false;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}
+function disImp(){var i,x,H='<h1>'+(zonaI?'App per il box':'Impostazioni')+'</h1>';IL=righeImp();ir=Math.min(ir,IL.length-1);
  for(i=0;i<IL.length;i++){x=IL[i];H+='<div class="im'+(i===ir?' f':'')+(x.fa?'':' no')+'" data-i="'+i+'">'+oIc(x.k)+(x.da?'<q></q>':'')+(x.fa?'<em'+(x.on===undefined||x.b?'':' class="sw'+(x.on?' on':'')+'"')+'>'+(x.on===undefined||x.b?x.b:'<s></s>')+'</em>':'')+'<b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>'}
- $('imp').innerHTML=H+(IL.length>6?'':'<p>Indietro: torna '+(zona?'alle impostazioni':'alla TV')+'</p>');$('imp').className=IL.length>6?'fi':''}
+ $('imp').innerHTML=H+(IL.length>6?'':'<p>Indietro: torna '+(zonaI?'alle impostazioni':'alla TV')+'</p>');$('imp').className=IL.length>6?'fi':''}
 function muoviImp(d){var n=ir;do n+=d;while(IL[n]&&!IL[n].fa);if(IL[n]){ir=n;disImp()}}
 function okImp(){var x=IL[ir];if(!x||!x.fa)return;x.fa();if(aperto==='imp'){disImp();setTimeout(function(){if(aperto==='imp')disImp()},250)}}
 
@@ -610,7 +612,7 @@ function preferito(c){if(!c)return;if(fav[c.k])delete fav[c.k];else fav[c.k]=1;s
 function salta(d){var l=cur&&cur.r?RA:cur&&cur.p?diPaese(cur.p):lista(GRUPPI[gi]),i,n;if(l.indexOf(cur)<0)l=lista('Tutti');if(!l.length)return;i=l.indexOf(cur);for(n=0;n<l.length;n++){i=(i+d+l.length)%l.length;if(!morto(l[i]))break}vai(l[i])}
 
 /* ---- Siti: il foglio Google di chi gestisce la TV, i link mandati dal telefono, quelli salvati qui. Li apre il browser interno ---- */
-var SD={},SL=[],si=0,avvT=0,avvDa=0,AV=null;
+var SD={},SL=[],siS=0,avvT=0,avvDa=0,AV=null;
 function vociSiti(){var R=[];function gr(g,l,x,s){for(var i=0;l&&i<l.length;i++)(function(y){R.push({g:i?'':g,t:y.n,s:s?s(y):y.u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''),u:y.u,x:x,fa:function(){SITI.apri(y.u,y.n)}})})(l[i])}
  gr('Mandati dal telefono',(SD.mandati||[]).slice(0,4),1,function(y){return(y.da?'Da '+y.da+', ':'')+giorno(y.d).toLowerCase()+' alle '+hm(y.d)});gr('I tuoi siti',SD.siti);gr('Aggiunti qui',SD.aggiunti,1);gr('Gi\u00e0 pronti',SD.pronti);
  R.push({g:'Altro',t:'Scrivi un indirizzo',s:'Oppure una parola da cercare',fa:function(){SITI.scrivi()}});
@@ -618,19 +620,20 @@ function vociSiti(){var R=[];function gr(g,l,x,s){for(var i=0;l&&i<l.length;i++)
  R.push({t:'Scollega i telefoni',s:'Cambia il QR: chi l\u2019ha inquadrato prima non manda pi\u00f9 niente',fa:function(){if(Date.now()-scT>4000){scT=Date.now();return toast('Premi ancora OK per cambiare il QR')}scT=0;SITI.nuovoCodice();leggiSiti();toast('QR nuovo. Inquadralo di nuovo dal telefono')}});return R}
 var scT=0;
 function leggiSiti(){try{SD=JSON.parse(SITI.siti())}catch(e){SD={}}disSiti()}
-function apriSiti(){chiudi();aperto='siti';si=0;leggiSiti();show('siti',1);SITI.rileggi()}
-function disSiti(){var i,x,H='<h1>Siti</h1><div id="sl"><div id="sm">',k=SL[si]&&SL[si].t,y=0,sy=0;SL=vociSiti();si=Math.max(0,Math.min(si,SL.length-1));
- for(i=0;i<SL.length;i++){x=SL[i];if(x.g){H+='<h2>'+x.g+'</h2>';y+=i?92:62}if(i===si)sy=y;H+='<div class="sr'+(i===si?' f':'')+'" data-s="'+i+'"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>';y+=112}
- $('siti').innerHTML=H+'</div></div><div id="sq"><div id="sqr">'+(SD.qr||'')+'</div><b>Dal telefono alla TV</b><span>Inquadra il QR con la fotocamera: mandi un sito alla TV anche da fuori casa e colleghi il tuo foglio Google.</span>'+(SD.errore?'<em>'+esc(SD.errore)+'</em>':SD.foglio?'<i>Foglio collegato</i>':'')+'</div><p>'+(SL[si].x?'Tieni premuto OK per toglierlo dalla lista':'Indietro: torna alla TV')+'</p>';
+function apriSiti(){chiudi();aperto='siti';siS=0;leggiSiti();show('siti',1);SITI.rileggi()}
+function disSiti(){var i,x,H='<h1>Siti</h1><div id="sl"><div id="sm">',k=SL[siS]&&SL[siS].t,y=0,sy=0;SL=vociSiti();siS=Math.max(0,Math.min(siS,SL.length-1));
+ for(i=0;i<SL.length;i++){x=SL[i];if(x.g){H+='<h2>'+x.g+'</h2>';y+=i?92:62}if(i===siS)sy=y;H+='<div class="sr'+(i===siS?' f':'')+'" data-s="'+i+'"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>';y+=112}
+ $('siti').innerHTML=H+'</div></div><div id="sq"><div id="sqr">'+(SD.qr||'')+'</div><b>Dal telefono alla TV</b><span>Inquadra il QR con la fotocamera: mandi un sito alla TV anche da fuori casa e colleghi il tuo foglio Google.</span>'+(SD.errore?'<em>'+esc(SD.errore)+'</em>':SD.foglio?'<i>Foglio collegato</i>':'')+'</div><p>'+(SL[siS].x?'Tieni premuto OK per toglierlo dalla lista':'Indietro: torna alla TV')+'</p>';
  var a=812;$('sm').style.top=-Math.max(0,Math.min(sy-300,y-a))+'px'}
-function muoviSiti(d){si=(si+d+SL.length)%SL.length;disSiti()}
-function okSiti(){var x=SL[si];if(x)x.fa()}
-function togliSito(){var x=SL[si];if(!x||!x.x)return;SITI.togli(x.u);leggiSiti();toast('Tolto dalla lista')}
+function muoviSiti(d){siS=(siS+d+SL.length)%SL.length;disSiti()}
+function okSiti(){var x=SL[siS];if(x)x.fa()}
+function togliSito(){var x=SL[siS];if(!x||!x.x)return;SITI.togli(x.u);leggiSiti();toast('Tolto dalla lista')}
 /* un sito mandato dal telefono: un riquadro piccolo in un angolo, il canale continua. Si apre solo con OK */
 function avviso(){var x;if(!window.SITI)return;try{x=JSON.parse(SITI.avviso()||'null')}catch(e){x=null}if(!x)return avvVia();if(AV&&AV.i===x.i)return;AV=x;avvDa=Date.now();$('avv').innerHTML='<span>'+(x.da?esc(x.da)+' ti manda':'Ti hanno mandato')+'</span><b>'+esc(x.n)+'</b><i>OK: apri. Indietro: dopo</i>';show('avv',1);clearTimeout(avvT);avvT=setTimeout(function(){avvVia(1)},180000)}
 function avvVia(visto){if(!AV)return false;AV=null;clearTimeout(avvT);show('avv',0);if(visto)SITI.visto();return true}
 function avvOk(){if(!AV||aperto&&!(aperto==='bar'&&!MM)||Date.now()-avvDa<800)return false;var x=AV;avvVia(1);chiudi();SITI.apri(x.u,x.n);return true}
-window.NATS=function(){if(aperto==='siti')leggiSiti();avviso()};
+/* NATS e' anche il segnale del lettore del box (nativo.js), che porta sempre i suoi numeri: quello va lasciato passare, senno' il canale sembra fermo e lo schermo resta nero */
+var STATO=window.NATS;window.NATS=function(o){if(o)return STATO&&STATO(o);if(aperto==='siti')leggiSiti();avviso()};
 if(window.SITI){setTimeout(avviso,4000);setInterval(function(){if(!document.hidden)SITI.rileggi()},36e5)}
 
 /* ---- telecomando ---- */
@@ -665,7 +668,7 @@ document.addEventListener('keydown',function(e){var k=e.keyCode;
  else if(k===404||k===10135)aperto==='opz'||aperto==='imp'||aperto==='siti'||MM?chiudi():apriMenu();
  else if(k===405)sposta(-0.1);else if(k===406)sposta(0.1);
  else if(k===403){if(!(aperto==='pan'&&col==='li'&&L[sel]&&L[sel].paese))preferito(aperto==='pan'&&col==='li'?L[sel]:cur)}
- else if(k===10009||k===27||k===8){if(!aperto&&avvVia(1));else if(aperto==='pan'&&dentro()&&col==='li')suPaesi();else if(aperto==='passo')apriImp();else if(aperto==='imp'&&zona){apriImp();while(IL[ir+1]&&IL[ir].t!=='App per il box')ir++;disImp()}else if(aperto){chiudi();chiT=Date.now()}else if(Date.now()-chiT<1500);else if(prima)vai(prima);else esci()}
+ else if(k===10009||k===27||k===8){if(!aperto&&avvVia(1));else if(aperto==='pan'&&dentro()&&col==='li')suPaesi();else if(aperto==='passo')apriImp();else if(aperto==='imp'&&zonaI){apriImp();while(IL[ir+1]&&IL[ir].t!=='App per il box')ir++;disImp()}else if(aperto){chiudi();chiT=Date.now()}else if(Date.now()-chiT<1500);else if(prima)vai(prima);else esci()}
  else usato=false;
  if(usato)e.preventDefault()});
 document.addEventListener('keyup',function(e){if(e.keyCode!==13)return;clearTimeout(okT);if(okGiu&&!okLungo)ok();okGiu=false});
