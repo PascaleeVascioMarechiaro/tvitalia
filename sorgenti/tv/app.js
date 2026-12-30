@@ -403,10 +403,11 @@ var LETTORE=window.NEG||!window.NAT?21:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'
  NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-21/',s:'@NUOVA@'};
 /* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
-function mostraPasso(n){var P=n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli '+ANDR+' e attivalo, poi torna qui con Indietro.','Dai il permesso']:
+function mostraPasso(n){var P=n===4?['Prima togli il browser vecchio','Premi OK: si aprono le app del box. Trova Prova Adblock, tieni premuto OK sulla sua icona e scegli Disinstalla. Se non c\u2019\u00e8, passa da Impostazioni del box, App, Prova Adblock. Poi riapri TV Italia Box: l\u2019installazione parte da l\u00ec.','Vai alle app del box']:n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli '+ANDR+' e attivalo, poi torna qui con Indietro.','Dai il permesso']:
   ['Il box non ha aperto TV Italia','Alcuni box lo bloccano. Si risolve usando TV Italia come schermata iniziale: scegli '+ANDR+' e, se lo chiede, Sempre. Le altre app restano nelle impostazioni.','Usa come schermata iniziale'];
  chiudi();PA=n;aperto='passo';$('pas').innerHTML='<h1>'+P[0]+'</h1><p>'+P[1]+'</p><b>'+P[2]+'</b><u>Indietro: torna alle impostazioni</u>';show('pas',1)}
-function passoOk(){var n=PA,k=0;chiudi();if(n===3){if(!NAT.casa||!NAT.casa(true))toast('Questo box non lo permette');return}
+function passoOk(){var n=PA,k=0;chiudi();if(n===4){save('attesa',1);guardaTolto();if(!NAT.altreApp||!NAT.altreApp())toast('Premi il tasto Home e trova Prova Adblock',12000);return}
+ if(n===3){if(!NAT.casa||!NAT.casa(true))toast('Questo box non lo permette');return}
  if(!NAT.chiediPermesso())return mostraPasso(3);clearInterval(paT);paT=setInterval(function(){var a=NAT.avvio();if(a===1){clearInterval(paT);toast('Fatto. Alla prossima accensione TV Italia si apre da sola',9000)}else if(++k>150)clearInterval(paT)},2000)}
 /* l'app vera e propria del box (APK). Non si installa mai da sola: prima viene la TV. Si fa da Impostazioni, quando si ha tempo */
 var instE=0;
@@ -418,13 +419,17 @@ var broN=-1,broT='';
 function conBrowser(){return !!(window.NAT&&NAT.browser&&NAT.browserInstalla)}
 function cedi(){if(window.NEG||!conBrowser()||NAT.browser()<NUOVA||load('ceduto',0))return;save('ceduto',1);if(NAT.avvio&&NAT.casa&&NAT.avvio()===4)NAT.casa(false);if(NAT.impostaAvvio)NAT.impostaAvvio(false)}
 function nuovaOk(){var n=NAT.browser();if(n>=NUOVA){cedi();chiudi();if(!NAT.browserApri())toast('Non si apre: cercala tra le app del box, si chiama TV Italia');return}
- if(n){chiudi();toast('Nelle impostazioni del box apri App, scegli Prova Adblock e premi Disinstalla. Poi torna qui.',15000);if(NAT.altreApp)setTimeout(function(){NAT.altreApp()},6000);return}
+ if(n)return mostraPasso(4);
  if(broN>=0)return;broN=0;broT='';NAT.browserInstalla(NUOV.u,NUOV.s)}
+/* chi ha premuto Installa e ha poi tolto il browser vecchio non deve ricominciare: al ritorno si riparte da soli, e Android chiede comunque conferma */
+var toT=0;
+function guardaTolto(){clearInterval(toT);if(window.NEG||!conBrowser()||!load('attesa',0))return;toT=setInterval(function(){var n=NAT.browser();if(n>=NUOVA||n===0){clearInterval(toT);save('attesa',0)}if(n===0){apriImp();while(IL[ir+1]&&IL[ir].k!=='apk')ir++;nuovaOk();disImp()}},1500)}
+setTimeout(guardaTolto,4000);
 window.NATB=function(n){var x={'-1':'Scaricamento interrotto: controlla la rete e riprova.','-2':'Non c\u2019\u00e8 abbastanza spazio sul box: servono 700 MB liberi.','-3':'Questo box ha un Android troppo vecchio.','-4':'Il file \u00e8 arrivato rovinato. Riprova.',303:'Installazione annullata. Premi Installa per riprovare.'};
  if(n>=0&&n<=100)broN=n;else{broN=-1;broT=n===200?'':n===101?'Se Android lo chiede, premi Installa.':x[n]||'Android non l\u2019ha installata (errore '+(n-300)+').';if(n===200)toast('TV Italia nuova installata: premi Apri',9000);else if(aperto!=='imp')toast(broT,9000)}
  if(aperto==='imp')disImp()};
 function righeVecchia(riga){var n=NAT.browser(),si=n>=NUOVA;
- riga('apk','TV Italia nuova',broN>=0?'Scarico\u2026 '+broN+'%.':si?'\u00c8 sul box. Da adesso usa quella.':n?'Con Telecamere e YouTube. Prima va tolto il browser vecchio (Prova Adblock).':broT||'Con Telecamere, YouTube e browser. Questa resta finch\u00e9 non la togli tu.',broN>=0?'':si?'Apri':n?'Come si fa':'Installa',nuovaOk);
+ riga('apk',si?'TV Italia nuova':'YouTube e Telecamere',broN>=0?'Scarico\u2026 '+broN+'%.':si?'\u00c8 sul box. Da adesso usa quella.':n?'Arrivano con la TV Italia nuova. Premi OK e ti dico come fare.':broT||'Arrivano con la TV Italia nuova, insieme al browser. Premi OK per installarla.',broN>=0?'':si?'Apri':'Installa',nuovaOk);
  if(n&&!si)riga('brw','Browser con adblock','Gi\u00e0 sul box. Per navigare su internet dalla TV.','Apri',function(){chiudi();if(!NAT.browserApri())toast('Il browser non si apre')})}
 /* App per il box: una schermata a parte sotto Impostazioni. Sono app separate dalla TV: chi non le vuole non vede niente.
    Le installa Negozio, che c'e' solo nella TV Italia nuova */
