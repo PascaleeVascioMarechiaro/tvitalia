@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src wss: ws://127.0.0.1:*; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#0a2a25"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Apri sulla TV"><title>Apri sulla TV</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0 auto;max-width:560px;padding:20px 18px 60px;background:#0a2a25;color:#f3f1e7;font:17px/1.45 system-ui,-apple-system,sans-serif}
+h1{font-size:28px;line-height:1.2;margin:6px 0 2px}h2{font-size:19px;margin:34px 0 10px;color:#dcbf82;font-weight:600}p{margin:6px 0;color:#c3d5ce}[hidden]{display:none!important}
+input,select{width:100%;font:17px system-ui,-apple-system,sans-serif;padding:14px;border:0;border-radius:12px;background:#f3f1e7;color:#0a2a25;margin:0 0 10px}
+button{font:600 17px system-ui,-apple-system,sans-serif;padding:14px 16px;border:0;border-radius:12px;background:#1c4a41;color:#f3f1e7;min-height:50px}button:active{opacity:.7}.b{background:#dcbf82;color:#0a2a25;width:100%}
+#stato{margin:8px 0 18px}#stato:before{content:"";display:inline-block;width:10px;height:10px;border-radius:5px;background:#ff9f7a;margin-right:8px}#stato.si:before{background:#7fd6a4}
+.s{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:8px;overflow:hidden}.s span{flex:1;min-width:0}.s b,.s i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s i{font-style:normal;font-weight:400;font-size:14px;color:#a9c3ba}.s em{font-style:normal;color:#dcbf82}
+#det{position:fixed;left:14px;right:14px;bottom:14px;max-width:532px;margin:0 auto;padding:16px;border-radius:14px;background:#f3f1e7;color:#0a2a25;font-weight:600;text-align:center}
+#fr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#fr button{min-height:62px}#fr .o{background:#dcbf82;color:#0a2a25}
+#fo{position:relative;margin:10px 0}#fo img{display:block;width:100%;border-radius:12px}.r{display:grid;grid-template-columns:1fr 1fr;gap:8px}details{margin-top:34px}summary{color:#dcbf82;font-weight:600;font-size:19px;margin-bottom:10px}textarea{position:absolute;left:-999px}
+</style></head><body>
+<div id="no" hidden><h1>Apri sulla TV</h1><p>Per collegare una TV apri <b>TV Italia</b>, entra in <b>Siti</b> e inquadra il QR con la fotocamera del telefono.</p></div>
+<div id="si" hidden>
+<h1 id="nomeTv"></h1><p id="stato">Cerco la TV…</p><select id="quale" hidden aria-label="Quale TV"></select>
+<input id="link" type="url" inputmode="url" placeholder="Incolla qui il link" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="b" id="manda">Manda alla TV</button>
+<p id="come">Sulla TV compare un avviso piccolo in un angolo. Il sito si apre solo se qualcuno preme OK.</p>
+<div id="aiuto" hidden><h2>Adesso sulla TV: <span id="nav"></span></h2><p id="vid"></p>
+<div class="r"><button id="vedi">Guarda la TV</button><button id="primo">Video a tutto schermo</button></div>
+<div id="fo" hidden><img id="im" alt="Lo schermo della TV"><p>Tocca l’immagine dove vuoi premere.</p></div>
+<div id="fr"><span></span><button data-k="su">Su</button><span></span><button data-k="sx">Sinistra</button><button data-k="ok" class="o">OK</button><button data-k="dx">Destra</button><button data-k="indietro">Indietro</button><button data-k="giu">Giù</button><span></span></div></div>
+<div id="liste"></div>
+<details><summary>Impostazioni</summary>
+<p>Il tuo nome, come lo legge chi guarda la TV</p><input id="io" maxlength="30" placeholder="Il tuo nome">
+<p>Il nome di questa TV</p><input id="tv" maxlength="30" placeholder="Per esempio: Casa dei miei">
+<p id="fgs"></p><input id="foglio" type="url" placeholder="Link del foglio Google" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="b" id="collega">Collega il foglio alla TV</button>
+<p style="margin-top:24px">Aggiungi questa pagina alla schermata Home del telefono per ritrovarla.</p><button id="via">Togli questa TV dal telefono</button></details></div>
+<div id="det" hidden role="status"></div>
+<script>
+'use strict';
+var SMISTA=['wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'],PROVA=/^#prova=(\d+)&(.*)/.exec(location.hash);if(PROVA&&/^(localhost|127\.)/.test(location.hostname)){SMISTA=['ws://127.0.0.1:'+PROVA[1]+'/mqtt'];location.hash=PROVA[2]}
+var $=function(i){return document.getElementById(i)},E=new TextEncoder,D=new TextDecoder,TV=leggi('tv',[]),ora=null,fili=[],S=null,visti={},attesa={},C={},vivo=0;
+function leggi(k,d){try{var x=JSON.parse(localStorage.getItem('tvi.'+k));return x==null?d:x}catch(e){return d}}
+function scrivi(k,x){try{localStorage.setItem('tvi.'+k,JSON.stringify(x))}catch(e){}}
+function di(t){$('det').textContent=t;$('det').hidden=false;clearTimeout(di.t);di.t=setTimeout(function(){$('det').hidden=true},5000)}
+function esa(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return(x<16?'0':'')+x.toString(16)}).join('')}
+function indirizzo(t){t=t.trim();var m=/https?:\/\/[^\s"<>]+/i.exec(t);if(m)return m[0];return /^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?([\/?#]\S*)?$/i.test(t)?'https://'+t:''}
+
+/* ---- la chiave sta nel QR, dopo il #: il telefono non la manda a nessuno ---- */
+(function(){var k=location.hash.slice(1),i;if(/^[\w-]{22}$/.test(k)){for(i=0;i<TV.length;i++)if(TV[i].k===k)break;if(i===TV.length)TV.push({k:k,n:TV.length?'TV '+(TV.length+1):'La TV'});scrivi('tv',TV);scrivi('ultima',k)}})();
+window.addEventListener('hashchange',function(){if(/^#[\w-]{22}$/.test(location.hash)&&(!ora||location.hash.slice(1)!==ora.k))location.reload()});
+async function prepara(t){var s=function(x){return crypto.subtle.digest('SHA-256',E.encode(x+t.k))};return{canale:'tvi/'+esa(await s('canale')).slice(0,32),cifra:await crypto.subtle.importKey('raw',await s('cifra'),'AES-GCM',false,['encrypt','decrypt'])}}
+async function chiudi(o){var iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:E.encode('tv')},C.cifra,E.encode(JSON.stringify(o)))),r=new Uint8Array(12+c.length);r.set(iv);r.set(c,12);return r}
+async function apri(b){return JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:E.encode('telefono')},C.cifra,b.slice(12))))}
+async function invia(o,resta){o.i=esa(crypto.getRandomValues(new Uint8Array(9)));o.d=Date.now();var b=await chiudi(o),n=0;fili.forEach(function(f){if(f.pubblica(C.canale+(resta?'/u':'/t'),b,resta))n++});return n?o.i:''}
+
+/* ---- un collegamento MQTT 3.1.1 su WebSocket ---- */
+function Filo(u,canale){var w,buf=new Uint8Array(0),ping,pausa=2000,io={su:false,fine:false};
+ function t(s){var b=E.encode(s);return[b.length>>8,b.length&255].concat(Array.from(b))}
+ function pacco(tipo,c){var n=c.length,h=[tipo],x;do{x=n&127;n>>=7;h.push(n?x|128:x)}while(n);var r=new Uint8Array(h.length+c.length);r.set(h);r.set(c,h.length);w.send(r)}
+ function dati(b){var j=new Uint8Array(buf.length+b.length);j.set(buf);j.set(b,buf.length);buf=j;for(;;){var i=1,n=0,m=0,x;do{if(i>=buf.length)return;x=buf[i++];n|=(x&127)<<m;m+=7}while(x&128);if(buf.length<i+n)return;var c=buf.slice(i,i+n),k=buf[0];buf=buf.slice(i+n);
+  if(k>>4===2){if(c[1])return w.close();pacco(0x82,[0,1].concat(t(canale+'/f'),[0]))}else if(k>>4===9){io.su=true;pausa=2000;collegato()}else if(k>>4===3){var l=c[0]<<8|c[1];arriva(c.slice(2+l+((k>>1&3)?2:0)))}}}
+ function parti(){if(io.fine)return;try{w=new WebSocket(u,'mqtt')}catch(e){return}w.binaryType='arraybuffer';w.onopen=function(){pacco(0x10,t('MQTT').concat([4,2,0,60],t('tvi'+esa(crypto.getRandomValues(new Uint8Array(8))))));ping=setInterval(function(){if(w.readyState===1)pacco(0xC0,[])},40000)};w.onmessage=function(e){dati(new Uint8Array(e.data))};w.onclose=function(){clearInterval(ping);io.su=false;buf=new Uint8Array(0);mostraStato();if(!io.fine)setTimeout(parti,pausa=Math.min(pausa*2,30000))}}
+ io.pubblica=function(d,b,resta){if(!io.su||w.readyState!==1)return false;pacco(0x30|(resta?1:0),t(d).concat(Array.from(b)));return true};io.chiudi=function(){io.fine=true;try{w.close()}catch(e){}};parti();return io}
+
+async function arriva(b){var m;try{m=await apri(b)}catch(e){return}if(!m.i||visti[m.i]||Math.abs(Date.now()-m.d)>9e5)return;visti[m.i]=1;vivo=Date.now();
+ if(m.c==='stato'){S=m;var x={siti:m.siti,aggiunti:m.aggiunti,pronti:m.pronti,foglio:m.foglio};scrivi('s.'+ora.k,x);disegna()}
+ else if(m.c==='arrivato'){{clearTimeout(attesa[m.id]);delete attesa[m.id];di('Arrivato. Sulla TV c’è l’avviso: basta premere OK')}}
+ else if(m.c==='lista')di(m.errore||'Foglio letto: '+m.quanti+(m.quanti===1?' sito':' siti'));
+ else if(m.c==='foto'&&/^[A-Za-z0-9+\/=]+$/.test(m.j)){$('im').src='data:image/jpeg;base64,'+m.j;$('fo').hidden=false}
+ mostraStato()}
+function collegato(){invia({c:'ciao'});mostraStato()}
+function mostraStato(){var su=fili.some(function(f){return f.su}),v=Date.now()-vivo<1e5;$('stato').className=su&&v?'si':'';$('stato').textContent=!su?'Mi collego…':v?'La TV è accesa':'TV spenta, o TV Italia non è aperta'}
+setInterval(function(){if(!document.hidden&&fili.length)invia({c:'ciao'});mostraStato()},45000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&fili.length)invia({c:'ciao'})});
+
+async function sito(u,n){if(!leggi('io','')){var x=prompt('Come ti chiami? Chi guarda la TV legge «… ti manda»','');if(x)scrivi('io',x.trim().slice(0,30));$('io').value=leggi('io','')}
+ var i=await invia({c:'sito',u:u,n:n||'',da:leggi('io','')},true);if(!i)return di('Non sono ancora collegato. Riprova fra qualche secondo');di('Mandato…');attesa[i]=setTimeout(function(){delete attesa[i];di('Mandato. La TV è spenta: l’avviso comparirà quando si apre TV Italia')},7000);return true}
+function riga(x,copia){var b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('b'),i=document.createElement('i'),e=document.createElement('em');b.className='s';t.textContent=x.n;i.textContent=x.u.replace(/^https?:\/\/(www\.)?/,'');e.textContent='Manda';s.append(t,i);b.append(s,e);b.onclick=function(){sito(x.u,x.n)};return b}
+function disegna(){var L=$('liste'),l=S||leggi('s.'+ora.k,{}),g=[['I tuoi siti',l.siti],['Aggiunti sulla TV',l.aggiunti],['Già pronti',l.pronti]];L.textContent='';
+ g.forEach(function(q){if(!q[1]||!q[1].length)return;var h=document.createElement('h2');h.textContent=q[0];L.append(h);q[1].forEach(function(x){L.append(riga(x))});
+  if(q[0]==='Aggiunti sulla TV'){var c=document.createElement('button');c.textContent='Copiali per il foglio';c.onclick=function(){var t=q[1].map(function(x){return x.n.replace(/\t/g,' ')+'\t'+x.u}).join('\n'),k=function(){di('Copiati. Incollali nel foglio: nome e link vanno già nelle colonne giuste')};navigator.clipboard.writeText(t).then(k,function(){di('Il telefono non mi lascia copiare')})};L.append(c)}});
+ var n=S&&S.nav;$('aiuto').hidden=!n;if(n){$('nav').textContent=n.n;$('vid').textContent=n.video?'Il video sta andando.':'Il video non è ancora partito.';$('primo').textContent=n.primo?'Mostra tutta la pagina':'Video a tutto schermo'}else{$('fo').hidden=true}
+ $('fgs').textContent=l.foglio?'Il foglio Google è già collegato. Per cambiarlo incolla un altro link':'Incolla il link del foglio Google con i tuoi siti: si fa una volta sola'}
+function comando(o,foto){invia(o).then(function(i){if(!i)return di('Non sono collegato');if(foto||!$('fo').hidden)setTimeout(function(){if(o.c!=='foto')invia({c:'foto'})},1200)})}
+$('manda').onclick=async function(){var u=indirizzo($('link').value);if(!u)return di('Incolla un link, per esempio https://www.raiplay.it');if(await sito(u,''))$('link').value=''};
+$('vedi').onclick=function(){di('Chiedo l’immagine…');comando({c:'foto'},1)};$('primo').onclick=function(){comando({c:'primo'})};
+$('im').onclick=function(e){var r=this.getBoundingClientRect();comando({c:'tocca',x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height},1)};
+/* i colpi vicini sulla stessa freccia partono insieme */
+var fk='',fn=0,ft;$('fr').onclick=function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k)return;if(k===fk)fn++;else{colpi();fk=k;fn=1}clearTimeout(ft);if(k==='ok'||k==='indietro')colpi();else ft=setTimeout(colpi,350)};
+function colpi(){clearTimeout(ft);if(fk)comando({c:'tasto',k:fk,n:fk==='ok'||fk==='indietro'?1:Math.min(fn*3,20)});fk='';fn=0}
+$('io').onchange=function(){scrivi('io',this.value.trim())};$('tv').onchange=function(){ora.n=this.value.trim()||'La TV';scrivi('tv',TV);scelte()};
+$('collega').onclick=async function(){var u=indirizzo($('foglio').value);if(!u)return di('Incolla il link del foglio');if(Date.now()-vivo>1e5)return di('Per collegare il foglio la TV deve essere accesa su TV Italia');if(await invia({c:'lista',u:u})){$('foglio').value='';di('La TV legge il foglio…')}};
+$('via').onclick=function(){if(!confirm('Tolgo questa TV dal telefono?'))return;TV=TV.filter(function(t){return t!==ora});scrivi('tv',TV);try{localStorage.removeItem('tvi.s.'+ora.k)}catch(e){}history.replaceState(null,'',location.pathname);location.reload()};
+$('quale').onchange=function(){scegli(TV[this.selectedIndex])};
+function scelte(){$('nomeTv').textContent=ora.n;$('quale').hidden=TV.length<2;$('quale').textContent='';TV.forEach(function(t){var o=document.createElement('option');o.textContent=t.n;o.selected=t===ora;$('quale').append(o)})}
+async function scegli(t){fili.forEach(function(f){f.chiudi()});fili=[];ora=t;S=null;vivo=0;scrivi('ultima',t.k);$('tv').value=t.n;$('io').value=leggi('io','');scelte();disegna();C=await prepara(t);if(ora===t)fili=SMISTA.map(function(u){return Filo(u,C.canale)});mostraStato()}
+if(!TV.length||!window.crypto||!crypto.subtle)$('no').hidden=false;else{$('si').hidden=false;var u=leggi('ultima','');scegli(TV.filter(function(t){return t.k===u})[0]||TV[0])}
+</script></body></html>
