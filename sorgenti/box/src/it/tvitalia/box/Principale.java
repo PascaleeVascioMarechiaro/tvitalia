@@ -115,6 +115,7 @@ public class Principale extends Activity implements Player.Listener {
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         web.addJavascriptInterface(new Ponte(), "NAT");
+        web.addJavascriptInterface(new Negozio(this, web), "NEG");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) { return servi(r.getUrl()); }
             @Override public boolean shouldOverrideUrlLoading(WebView w, String u) { return !u.startsWith(CASA); }

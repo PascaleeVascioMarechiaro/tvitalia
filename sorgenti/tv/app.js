@@ -397,7 +397,7 @@ function netOk(){if(NV==='tasti')netPremi();else if(NO[NS])NO[NS][1]()}
 function netClic(x){while(x&&x.getAttribute&&!x.getAttribute('data-i')&&!x.getAttribute('data-t'))x=x.parentNode;if(!x||!x.getAttribute)return;var i=x.getAttribute('data-i'),t=x.getAttribute('data-t');if(t){t=t.split(',');NX=+t[0];NY=+t[1]}else NS=+i;netOk()}
 setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
-var LETTORE=11;
+var LETTORE=12;
 /* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
 function mostraPasso(n){var P=n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli TV Italia Box e attivalo, poi torna qui con Indietro.','Dai il permesso']:
@@ -418,6 +418,23 @@ function browserOk(){if(NAT.browser()>=BROW.v){chiudi();if(!NAT.browserApri())to
 window.NATB=function(n){var x={'-1':'Scaricamento interrotto: controlla la rete e riprova.','-2':'Non c\u2019\u00e8 abbastanza spazio sul box: servono 700 MB liberi.','-3':'Questo box non pu\u00f2 usare il browser.','-4':'Il file \u00e8 arrivato rovinato. Riprova.'};
  if(n>=0&&n<=100)broN=n;else{broN=-1;broT=n===200?'':n===101?'Se Android lo chiede, consenti l\u2019installazione e premi Installa.':x[n]||'Android non l\u2019ha installato (errore '+(n-300)+').';if(n===200)toast('Browser installato: lo apri da Impostazioni');else if(aperto!=='imp')toast(broT,9000)}
  if(aperto==='imp')disImp()};
+/* App per il box: una schermata a parte sotto Impostazioni. Sono app separate dalla TV: chi non le vuole non vede niente.
+   Le installa Negozio, che c'e' dall'app del box 12; prima, da qui si gestisce solo il browser */
+var RAMO='https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/',
+ APPB=[{k:'brw',p:'it.provaadblock.app',v:BROW.v,t:'Browser con adblock',d:'Per navigare su internet dalla TV.',mb:130,u:BROW.u,s:BROW.s},
+  {k:'cam',p:'it.tvitalia.telecamere',v:1,t:'Telecamere',d:'Le telecamere di casa e le registrazioni.',mb:1,u:RAMO+'app-box/telecamere-1/',s:'tutti:a00a1c73387cfa6f3b87799d88c914a8d8df6b33fea66e678b0c84cd01e9fa10:66113:1'},
+  {k:'yt',p:'it.tvitalia.youtube',v:1,t:'YouTube',d:'YouTube fatto per il telecomando.',mb:1,u:RAMO+'app-box/youtube-1/',s:'tutti:a66f1257726f4f776974989e186dbd786b042d7e20a8e0ce3d5bc8192e11d807:33345:1'}],
+ appN={},appT={},zona='';
+function appErr(a,n){return n===101?'Se Android lo chiede, premi Installa.':n===102?'Consenti a TV Italia Box di installare app, torna qui e premi di nuovo Installa. Il file \u00e8 gi\u00e0 scaricato.':n===-1?'Scaricamento interrotto: premi Installa e riparte da dov\u2019era.':n===-2?'Non c\u2019\u00e8 abbastanza spazio sul box.':n===-3?'Questo box non pu\u00f2 usare questa app.':n===-4?'Il file \u00e8 arrivato rovinato. Riprova.':n===303?'Installazione annullata. Il file resta sul box: puoi riprovare senza riscaricarlo.':'Android non l\u2019ha installata (errore '+(n-300)+').'}
+window.NATA=function(p,n){var i,a;for(i=0;i<APPB.length;i++)if(APPB[i].p===p)a=APPB[i];if(!a)return;
+ if(n>=0&&n<=100)appN[p]=n;else{delete appN[p];appT[p]=n===200?'':appErr(a,n);if(aperto!=='imp'||zona!=='app')toast(n===200?a.t+': fatto. Si apre da Impostazioni, App per il box':a.t+'. '+appT[p],9000)}
+ if(aperto==='imp')disImp()};
+function appOk(a){return function(){var v=NEG.versione(a.p),k;if(v>=a.v){chiudi();if(!NEG.apri(a.p))toast('Non si apre. Riprova tra poco');return}
+ for(k in appN)if(k!==a.p)return toast('Aspetta che finisca l\u2019altra app');if(appN[a.p]!==undefined)return;appN[a.p]=0;appT[a.p]='';NEG.installa(a.p,a.u,a.s)}}
+function righeApp(riga){var i,nv;
+ if(!window.NEG){nv=NAT.browser();riga('brw','Browser con adblock',broN>=0?'Scarico\u2026 '+broN+'%. Puoi tornare a guardare la TV.':broT&&nv<BROW.v?broT:nv>=BROW.v?'Installato. Per navigare su internet dalla TV.':nv?'C\u2019\u00e8 una versione nuova.':'Per navigare su internet dalla TV. Scarica circa 130 MB.',broN>=0?'':nv>=BROW.v?'Apri':nv?'Aggiorna':'Installa',browserOk);
+  return riga('apk','Telecamere e YouTube','Prima serve l\u2019app del box nuova. Installala, riapri TV Italia e torna qui.','Aggiorna',lettoreNuovo)}
+ for(i=0;i<APPB.length;i++)(function(a){var v=NEG.versione(a.p),n=appN[a.p];riga(a.k,a.t,n!==undefined?'Scarico\u2026 '+n+'%. Puoi tornare a guardare la TV.':appT[a.p]&&v<a.v?appT[a.p]:v>=a.v?'Gi\u00e0 sul box. '+a.d:v?'C\u2019\u00e8 una versione nuova.':a.d+(a.mb>9?' Scarica circa '+a.mb+' MB.':''),n!==undefined?'':v>=a.v?'Apri':v?'Aggiorna':'Installa',appOk(a))})(APPB[i])}
 /* qualcosa da sistemare: un puntino sulla voce Impostazioni, nient'altro */
 function daFare(){var a=window.NAT&&NAT.avvio?NAT.avvio():0;return appVecchia()||a===2||a===3}
 window.NATI=function(n){if(n>0){instE=n;toast('App non installata (errore '+n+'). Quella di prima continua a funzionare')}};
@@ -450,7 +467,7 @@ function aggiornaTutto(){if(agg)return;agg=1;toast('Controllo gli aggiornamenti\
 /* ---- sottotitoli, audio e qualita': un pannello in basso a colonne, cosi' il video resta visibile e ogni scelta si vede subito.
    Destra e sinistra cambiano colonna, su e giu' la voce. Rete, accensione e aggiornamenti stanno nella schermata Impostazioni ---- */
 var OC=[],oc=0,or=0,dett=false,grS=+load('subg',0)||0,camS=0,camT=0,GRN=['normale','grande','molto grande'];
-var OI={brw:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
+var OI={cam:'<rect x="3" y="7" width="12.500" height="10" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/><circle cx="9" cy="12" r="2"/>',yt:'<rect x="2.500" y="5.500" width="19" height="13" rx="4"/><path d="M10 9.200v5.600l5-2.800z"/>',brw:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
  rete:'<path d="M8.500 15.500a5 5 0 0 1 7 0M5.500 12a9 9 0 0 1 13 0M2.500 8.600a13.400 13.400 0 0 1 19 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',acc:'<path d="M12 3.500v8"/><path d="M7 6.500a7.500 7.500 0 1 0 10 0"/>',agg:'<path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/>',app:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',apk:'<path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500"/><path d="M4 17v2.500h16V17"/>',can:'<rect x="3" y="6" width="18" height="12" rx="2.500"/><path d="M8.500 21h7M8 2.800l4 3.200 4-3.200"/>',gui:'<rect x="3.500" y="4.500" width="17" height="15.500" rx="2.500"/><path d="M3.500 9.500h17M9 9.500V20M9 14.700h11.500"/>',fav:'<path d="M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',imp:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>'};
 function oIc(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+OI[k]+'</svg>'}
 /* sopra il pannello e la barra i sottotitoli si alzano, per non finirci sotto */
@@ -482,6 +499,7 @@ function okOpz(){var x=OC[oc]&&OC[oc].v[or];if(!x)return;x.fa();if(aperto==='opz
 var IL=[],ir=0;
 function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia(),nv;
  function riga(k,t,s,b,fa,on){R.push({k:k,t:t,s:s,b:b,fa:fa,on:on})}
+ if(zona==='app'){righeApp(riga);return R}
  if(o&&o.m!=='n')riga('rete','Rete',reNome()||'Collegata','Cambia rete Wi-Fi',function(){if(netStato().m==='s'){chiudi();netSistema()}else apriNet('reti')});else riga('rete','Rete',reNome()||'Collegata');
  if(window.NAT&&NAT.avvio){a=NAT.avvio();
   riga('acc','Apri TV Italia quando accendi il box',a===2?'Manca un permesso: premi OK per darlo.':a===3?'Il box ha bloccato l\u2019apertura: premi OK per risolvere.':a===4?'TV Italia \u00e8 la schermata iniziale del box.':a===1?'Quando accendi il box parte da sola.':'Adesso va aperta a mano.',a===2||a===3?'Sistema':'',function(){if(a===2||a===3)return mostraPasso(a);if(a===4){NAT.casa(false);return toast('TV Italia non \u00e8 pi\u00f9 la schermata iniziale')}NAT.impostaAvvio(a===0)},a===1||a===4);
@@ -489,13 +507,13 @@ function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia(),nv;
  else if(!window.NAT)riga('acc','Apri TV Italia quando accendi la TV','Si attiva dalla TV: Impostazioni, Sistema, Impostazioni avanzate, Esecuzione automatica ultima applicazione.');
  riga('agg','Aggiornamenti',agg?'Controllo in corso\u2026':'Versione '+(window.TVI_V||'')+quando()+'. Si aggiorna da sola.','Controlla ora',aggiornaTutto);
  if(window.NAT&&NAT.installa&&NAT.versione){nv=NAT.versione();riga('apk','App del box (APK)',instE?'Android non l\u2019ha installata (errore '+instE+'). La TV continua a funzionare con la '+nomeApp(nv)+'.':av?'C\u2019\u00e8 la '+nomeApp(LETTORE)+', tu hai la '+nomeApp(nv)+'. Installala quando vuoi: la TV si ferma un minuto.':'Hai la '+nomeApp(nv)+', l\u2019ultima. Puoi reinstallarla se qualcosa non va.',av?'Installa':'Reinstalla',lettoreNuovo);R[R.length-1].da=av}
- if(conBrowser()){nv=NAT.browser();riga('brw','Browser con adblock',broN>=0?'Scarico\u2026 '+broN+'%. Puoi tornare a guardare la TV.':broT&&nv<BROW.v?broT:nv>=BROW.v?'Installato. Per navigare su internet dalla TV.':nv?'C\u2019\u00e8 una versione nuova.':'Per navigare su internet dalla TV. Scarica circa 130 MB.',broN>=0?'':nv>=BROW.v?'Apri':nv?'Aggiorna':'Installa',browserOk)}
+ if(conBrowser())riga('app','App per il box','Browser, telecamere e YouTube. Sono a parte dalla TV: installi solo quelle che ti servono.','Apri',function(){apriImp('app')});
  riga('info','Dettagli tecnici',dett?(guidaE?'Guida TV: '+guidaE:guidaB?'Guida TV presa alle '+hm(guidaB):'Guida TV in arrivo')+'. Interruzioni '+blocchi+', cambi di qualit\u00e0 '+cambi+(h&&h.bandwidthEstimate?', rete '+(h.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':'')+(window.NAT&&NAT.box?'. '+NAT.box():''):'Servono solo se qualcosa non va.',dett?'Nascondi':'Mostra',function(){dett=!dett});
  return R}
-function apriImp(){chiudi();aperto='imp';dett=false;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}
-function disImp(){var i,x,H='<h1>Impostazioni</h1>';IL=righeImp();ir=Math.min(ir,IL.length-1);
+function apriImp(z){chiudi();zona=z==='app'?z:'';aperto='imp';dett=false;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}
+function disImp(){var i,x,H='<h1>'+(zona?'App per il box':'Impostazioni')+'</h1>';IL=righeImp();ir=Math.min(ir,IL.length-1);
  for(i=0;i<IL.length;i++){x=IL[i];H+='<div class="im'+(i===ir?' f':'')+(x.fa?'':' no')+'" data-i="'+i+'">'+oIc(x.k)+(x.da?'<q></q>':'')+(x.fa?'<em'+(x.on===undefined||x.b?'':' class="sw'+(x.on?' on':'')+'"')+'>'+(x.on===undefined||x.b?x.b:'<s></s>')+'</em>':'')+'<b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>'}
- $('imp').innerHTML=H+(IL.length>6?'':'<p>Indietro: torna alla TV</p>');$('imp').className=IL.length>6?'fi':''}
+ $('imp').innerHTML=H+(IL.length>6?'':'<p>Indietro: torna '+(zona?'alle impostazioni':'alla TV')+'</p>');$('imp').className=IL.length>6?'fi':''}
 function muoviImp(d){var n=ir;do n+=d;while(IL[n]&&!IL[n].fa);if(IL[n]){ir=n;disImp()}}
 function okImp(){var x=IL[ir];if(!x||!x.fa)return;x.fa();if(aperto==='imp'){disImp();setTimeout(function(){if(aperto==='imp')disImp()},250)}}
 
@@ -519,7 +537,7 @@ function apriBarra(){if(!cur)return;chiudi();aperto='bar';barra();show('bar',1);
 var MM=false,MV=[],mi=0,mH='',mDa=false,MT={riv:'Rivedi',sub:'Sottotitoli',aud:'Audio',qua:'Qualit\u00e0'};
 function vociMenu(){var o=[],K=motore?colonne():[],i;function v(k,t,fa){o.push({k:k,t:t,fa:fa})}
  v('can','Canali',apriPan);v('gui','Guida TV',function(){apriGuida()});for(i=0;i<K.length;i++)(function(k){v(k,MT[k],function(){apriOpz(k)})})(K[i].k);
- v('fav','Preferito',function(){preferito(cur)});v('imp','Impostazioni',apriImp);return o}
+ v('fav','Preferito',function(){preferito(cur)});v('imp','Impostazioni',function(){apriImp()});return o}
 function disMenu(){var k=MV[mi]&&MV[mi].k,i,H='';MV=vociMenu();for(i=0;i<MV.length;i++)if(MV[i].k===k)mi=i;mi=Math.max(0,Math.min(mi,MV.length-1));
  for(i=0;i<MV.length;i++)H+='<div class="mv'+(i===mi?' f':'')+(MV[i].k==='fav'&&fav[cur.k]?' si':'')+'" data-m="'+i+'">'+oIc(MV[i].k)+(MV[i].k==='imp'&&mDa?'<q></q>':'')+MV[i].t+'</div>';if(H!==mH)$('bm').innerHTML=mH=H}
 function apriMenu(){if(!cur)return apriPan();apriBarra();MM=true;MV=[];mi=0;mDa=daFare();disMenu();barra();subPosto();attesaMenu()}
@@ -608,7 +626,7 @@ document.addEventListener('keydown',function(e){var k=e.keyCode;
  else if(k===404||k===10135)aperto==='opz'||aperto==='imp'||MM?chiudi():apriMenu();
  else if(k===405)sposta(-0.1);else if(k===406)sposta(0.1);
  else if(k===403){if(!(aperto==='pan'&&col==='li'&&L[sel]&&L[sel].paese))preferito(aperto==='pan'&&col==='li'?L[sel]:cur)}
- else if(k===10009||k===27||k===8){if(aperto==='pan'&&dentro()&&col==='li')suPaesi();else if(aperto==='passo')apriImp();else if(aperto){chiudi();chiT=Date.now()}else if(Date.now()-chiT<1500);else if(prima)vai(prima);else esci()}
+ else if(k===10009||k===27||k===8){if(aperto==='pan'&&dentro()&&col==='li')suPaesi();else if(aperto==='passo')apriImp();else if(aperto==='imp'&&zona){apriImp();while(IL[ir+1]&&IL[ir].t!=='App per il box')ir++;disImp()}else if(aperto){chiudi();chiT=Date.now()}else if(Date.now()-chiT<1500);else if(prima)vai(prima);else esci()}
  else usato=false;
  if(usato)e.preventDefault()});
 document.addEventListener('keyup',function(e){if(e.keyCode!==13)return;clearTimeout(okT);if(okGiu&&!okLungo)ok();okGiu=false});
