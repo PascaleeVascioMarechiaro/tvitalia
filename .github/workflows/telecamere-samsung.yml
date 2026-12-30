@@ -1,0 +1,28 @@
+# Costruisce il pezzo nativo di Telecamere per TV Samsung e lo mette nel ramo telecamere-samsung-uscita.
+# Qui non c'e' nessun indirizzo, utente o password di casa.
+name: Telecamere Samsung
+on:
+  push:
+    branches: [telecamere-samsung]
+permissions:
+  contents: write
+jobs:
+  costruisci:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q python2.7 unzip
+      - run: mkdir -p uscita && bash sorgenti/app/telecamere-samsung/nativo/costruisci.sh lavoro uscita/ponte_arm.nexe 2>&1 | tee uscita/costruzione.txt; exit ${PIPESTATUS[0]}
+      # certificati di prova che Samsung distribuisce a tutti con Tizen Studio: servono per firmare l'app
+      - run: |
+          B=https://download.tizen.org/sdk/tizenstudio/official
+          P=$(curl -fsSL $B/pkg_list_ubuntu-64 | tr -d '\r' | awk '/^Package *: *certificate-generator$/{s=1} /^Package/&&!/certificate-generator$/{s=0} s&&/^Path/{print $NF;exit}')
+          echo "$P"; curl -fsSL -o c.zip "$B$P"; unzip -q -o c.zip -d cert; mkdir -p uscita/sdk
+          find cert -type f \( -name 'tizen-developer-ca*' -o -path '*sdk-public*' \) -print -exec cp {} uscita/sdk/ \;
+        continue-on-error: true
+      - if: always()
+        run: |
+          cp lavoro/ff/../FFmpeg-*/COPYING.LGPLv2.1 uscita/ 2>/dev/null || true
+          cd uscita && git init -q -b u && git add -A && git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm "Pezzo nativo Telecamere Samsung"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" u:telecamere-samsung-uscita
