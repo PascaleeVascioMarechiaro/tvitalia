@@ -208,7 +208,7 @@ function apri(id,u){var finito=false;function male(p){if(finito||id!==run)return
   if(partito&&!inOnda&&!v.paused&&v.readyState>2){if(ini<0||c<ini||c>ini+3)ini=c;else if(c>ini+0.3){inOnda=true;passo('IN ONDA');nota('in onda '+v.videoWidth+'x'+v.videoHeight);parte(id)}}
   setTimeout(guarda,350)})();
  /* le radio mp3 e aac le suona direttamente l'apparecchio; sul box servono al lettore nativo */
- if(cur.r&&!/\.m3u8/i.test(u)){if(window.NAT){if(!NAT.versione||NAT.versione()<7){motivo='Per questa radio premi OK due volte e scegli Aggiorna.';return male('lettore vecchio')}u+='#radio'}
+ if(cur.r&&!/\.m3u8/i.test(u)){if(window.NAT){if(!NAT.versione||NAT.versione()<7){motivo='Per questa radio serve l\u2019app nuova: OK, Impostazioni, App del box.';return male('lettore vecchio')}u+='#radio'}
   else{diretto=partito=true;v.onerror=function(){male('radio')};v.src=u;try{var pr=v.play();if(pr&&pr.then)pr.then(null,function(){})}catch(e){}return}}
  h=new Hls({renderTextTracksNatively:false,maxBufferLength:20,maxMaxBufferLength:30,maxBufferSize:25e6,liveBackBufferLength:8,liveSyncDurationCount:4,liveMaxLatencyDurationCount:12,testBandwidth:false,abrEwmaDefaultEstimate:Math.max(8e5,Math.min(12e6,load('banda',8e6)*.8)),
   xhrSetup:function(x){x.withCredentials=!!TVI.cred},manifestLoadingTimeOut:9000,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2,fragLoadingMaxRetry:4});
@@ -398,25 +398,21 @@ function netClic(x){while(x&&x.getAttribute&&!x.getAttribute('data-i')&&!x.getAt
 setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
 var LETTORE=10;
-/* una schermata sola, con un solo tasto, quando manca qualcosa: 1 app da installare, 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire. All'avvio compare al massimo tre volte */
+/* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
-function mostraPasso(n){var da=n,c,P;if(!window.NAT)return;if(!n)n=appVecchia()&&NAT.versione()<9?1:NAT.avvio?NAT.avvio():0;if(n<1||n>3||n===1&&!appVecchia())return;
- c=load('passi',{});if(!da){if((c[n]||0)>2||aperto&&aperto!=='bar')return;c[n]=(c[n]||0)+1;save('passi',c)}
- P=[0,['Installa l\u2019aggiornamento',(NAT.versione()<8?'Serve per aprire TV Italia quando accendi il box e per ascoltare le radio.':'Serve per scegliere la rete Wi-Fi da TV Italia quando Internet manca.')+'<br>Quando Android lo chiede scegli Installa e, alla fine, Apri.','Installa'],
-  ['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli TV Italia Box e attivalo, poi torna qui con Indietro.','Dai il permesso'],
-  ['Il box non ha aperto TV Italia','Alcuni box lo bloccano. Si risolve usando TV Italia come schermata iniziale: scegli TV Italia Box e, se lo chiede, Sempre. Le altre app restano nelle impostazioni.','Usa come schermata iniziale']][n];
- chiudi();PA=n;aperto='passo';$('pas').innerHTML='<h1>'+P[0]+'</h1><p>'+P[1]+'</p><b>'+P[2]+'</b><u>Indietro: pi\u00f9 tardi</u>';show('pas',1)}
-function passoOk(){var n=PA,k=0;chiudi();if(n===1)return lettoreNuovo();if(n===3){if(!NAT.casa||!NAT.casa(true))toast('Questo box non lo permette');return}
+function mostraPasso(n){var P=n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli TV Italia Box e attivalo, poi torna qui con Indietro.','Dai il permesso']:
+  ['Il box non ha aperto TV Italia','Alcuni box lo bloccano. Si risolve usando TV Italia come schermata iniziale: scegli TV Italia Box e, se lo chiede, Sempre. Le altre app restano nelle impostazioni.','Usa come schermata iniziale'];
+ chiudi();PA=n;aperto='passo';$('pas').innerHTML='<h1>'+P[0]+'</h1><p>'+P[1]+'</p><b>'+P[2]+'</b><u>Indietro: torna alle impostazioni</u>';show('pas',1)}
+function passoOk(){var n=PA,k=0;chiudi();if(n===3){if(!NAT.casa||!NAT.casa(true))toast('Questo box non lo permette');return}
  if(!NAT.chiediPermesso())return mostraPasso(3);clearInterval(paT);paT=setInterval(function(){var a=NAT.avvio();if(a===1){clearInterval(paT);toast('Fatto. Alla prossima accensione TV Italia si apre da sola',9000)}else if(++k>150)clearInterval(paT)},2000)}
-/* l'app vera e propria del box: la installa Android, che chiede conferma */
+/* l'app vera e propria del box (APK). Non si installa mai da sola: prima viene la TV. Si fa da Impostazioni, quando si ha tempo */
+var instE=0;
 function appVecchia(){return !!(window.NAT&&NAT.installa&&NAT.versione&&NAT.versione()<LETTORE)}
-function lettoreNuovo(t){if(!t)chiudi();toast(t||'Scarico l\u2019aggiornamento. Quando Android lo chiede, premi Installa e poi Apri',15000);NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-'+LETTORE+'.apk')}
-/* da Android 12 l'app puo' installare da sola la sua versione nuova, senza chiedere: si chiude e si riapre. Solo se ha il permesso di riaprirsi, e al massimo due volte per versione */
-function daSola(){var m=/Android (\d+)/.exec(navigator.userAgent),a,c;if(!appVecchia()||!m||+m[1]<12||!NAT.avvio)return false;
- a=NAT.avvio();if(a!==1&&a!==4)return false;c=load('sola',{});if(c.n!==LETTORE)c={n:LETTORE,k:0};if(c.k>1)return false;c.k++;save('sola',c);
- lettoreNuovo('Installo la nuova versione di TV Italia. Si chiude un momento e si riapre da sola');return true}
-setTimeout(function(){if(load('segue',0)){save('segue',0);if(appVecchia())lettoreNuovo()}},9000);
-window.NATI=function(n){if(n===-1&&aperto!=='tempo')return;if(n>0)toast('Aggiornamento non installato. Riprova dalle impostazioni')};
+function nomeApp(n){return((n+9)/10).toFixed(1)}
+function lettoreNuovo(){chiudi();instE=0;toast('Scarico l\u2019app. Se Android lo chiede, premi Installa e poi Apri',15000);NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-'+LETTORE+'.apk')}
+/* qualcosa da sistemare: un puntino sulla voce Impostazioni, nient'altro */
+function daFare(){var a=window.NAT&&NAT.avvio?NAT.avvio():0;return appVecchia()||a===2||a===3}
+window.NATI=function(n){if(n>0){instE=n;toast('App non installata (errore '+n+'). Quella di prima continua a funzionare')}};
 /* quando questo apparecchio ha preso la versione che sta usando */
 function quando(){var t=load('versd',0),d=ita(t);return t?', aggiornata il '+d.getUTCDate()+' '+'gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre'.split(',')[d.getUTCMonth()]+' alle '+hm(t):''}
 /* tasto Aggiorna: programma dell'app, elenco dei canali e guida, e dice com'e' andata */
@@ -440,20 +436,21 @@ setTimeout(sveglio,12000);
 function sveglia(){if(!document.hidden&&!document.webkitHidden)setTimeout(sveglio,4000)}document.addEventListener('visibilitychange',sveglia);document.addEventListener('webkitvisibilitychange',sveglia);
 function aggiornaTutto(){if(agg)return;agg=1;toast('Controllo gli aggiornamenti\u2026');aggiorna();guida();var V=window.TVI_V||0;
  function fine(s){agg=0;toast(s);if(aperto==='imp')disImp()}
- versione(function(x){if(!x)return fine('Non riesco a controllare. Verifica la connessione a internet');if(x.v<=V&&appVecchia()){agg=0;return lettoreNuovo()}if(x.v<=V)return fine('Hai gi\u00e0 l\u2019ultima versione, la '+V+'. Aggiorno canali e guida');
+ versione(function(x){if(!x)return fine('Non riesco a controllare. Verifica la connessione a internet');if(x.v<=V)return fine('Hai gi\u00e0 l\u2019ultima versione, la '+V+'. Aggiorno canali e guida');
   if(!daPrendere(x))return fine('La versione '+x.v+' qui non parte: resto sulla '+V);toast('Trovata la versione '+x.v+', la scarico\u2026');
-  prendi(x,function(si){if(!si)return fine('Lo scaricamento non \u00e8 riuscito. Riprova tra poco');toast('Fatto. Riapro l\u2019app');save('segue',appVecchia()?1:0);setTimeout(function(){location.reload()},1200)})})}
+  prendi(x,function(si){if(!si)return fine('Lo scaricamento non \u00e8 riuscito. Riprova tra poco');toast('Fatto. Riapro l\u2019app');setTimeout(function(){location.reload()},1200)})})}
 /* ---- sottotitoli, audio e qualita': un pannello in basso a colonne, cosi' il video resta visibile e ogni scelta si vede subito.
    Destra e sinistra cambiano colonna, su e giu' la voce. Rete, accensione e aggiornamenti stanno nella schermata Impostazioni ---- */
 var OC=[],oc=0,or=0,dett=false,grS=+load('subg',0)||0,camS=0,camT=0,GRN=['normale','grande','molto grande'];
-var OI={sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',alt:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
- rete:'<path d="M8.500 15.500a5 5 0 0 1 7 0M5.500 12a9 9 0 0 1 13 0M2.500 8.600a13.400 13.400 0 0 1 19 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',acc:'<path d="M12 3.500v8"/><path d="M7 6.500a7.500 7.500 0 1 0 10 0"/>',agg:'<path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/>',app:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>'};
+var OI={sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
+ rete:'<path d="M8.500 15.500a5 5 0 0 1 7 0M5.500 12a9 9 0 0 1 13 0M2.500 8.600a13.400 13.400 0 0 1 19 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',acc:'<path d="M12 3.500v8"/><path d="M7 6.500a7.500 7.500 0 1 0 10 0"/>',agg:'<path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/>',app:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',apk:'<path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500"/><path d="M4 17v2.500h16V17"/>',can:'<rect x="3" y="6" width="18" height="12" rx="2.500"/><path d="M8.500 21h7M8 2.800l4 3.200 4-3.200"/>',gui:'<rect x="3.500" y="4.500" width="17" height="15.500" rx="2.500"/><path d="M3.500 9.500h17M9 9.500V20M9 14.700h11.500"/>',fav:'<path d="M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',imp:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>'};
 function oIc(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+OI[k]+'</svg>'}
 /* sopra il pannello e la barra i sottotitoli si alzano, per non finirci sotto */
-function subPosto(){$('sub').className='g'+grS+(aperto==='opz'?' su':aperto==='bar'?' ba':'')}
-function colonne(){var a=tracceA(),s=tracceS(),l=livelli(),C=[],c,i,x,f={},Q=[],sc=prQ==='auto'?'':clQ(+prQ);
+function subPosto(){$('sub').className='g'+grS+(aperto==='opz'?' su':aperto==='bar'?MM?' me':' ba':'')}
+function colonne(){var a=tracceA(),s=tracceS(),l=livelli(),C=[],c,i,x,f={},Q=[],sc=prQ==='auto'?'':clQ(+prQ),w=finestra(),d=w?w.z-w.a:0,re=ritardo(),fa=re>12?' Stai guardando '+durata(re)+' fa.':'';
  function col(k,t){c={k:k,t:t,v:[]};C.push(c)}
  function voce(n,on,fa,d){c.v.push({n:n,on:on,fa:fa,d:d||''})}
+ if(d>35){col('riv','Rivedi');x=inizioProg();if(x)(function(x){voce('Rivedi dall\u2019inizio',null,function(){spostaA(x.p);toast('Riparte dall\u2019inizio');chiudi()},x.t)})(x);voce('Indietro 30 secondi',null,function(){indietro(30)},'Per risentire una frase.'+fa);if(d>150)voce('Scegli l\u2019orario',null,apriTempo,'Torna al momento che vuoi.'+fa);if(re>12)voce('Torna alla diretta',null,function(){inDiretta();chiudi()},trim(fa))}
  if(s.length){col('sub','Sottotitoli');voce('Spenti',!subT,function(){mettiS(null);prS='';okS=true;save('sub','')},'Nessun testo sullo schermo.');
   for(i=0;i<s.length;i++)(function(t){voce(t.n==='S\u00ec'?'Accesi':t.n,t.on,function(){mettiS(t);prS=t.n;okS=true;save('sub',prS)},'Il testo compare quando qualcuno parla. La scelta resta anche per gli altri canali.')})(s[i]);
   voce('Grandezza: '+GRN[grS],null,function(){grS=(grS+1)%3;save('subg',grS);subPosto();if(!subH||Date.now()<camT){camS=camT=Date.now()+3500;setTimeout(function(){if(Date.now()>=camT-50&&!subT){subH='';$('sub').innerHTML='';show('sub',0)}},3600)}},'Premi OK per ingrandire o rimpicciolire il testo.')}
@@ -461,13 +458,11 @@ function colonne(){var a=tracceA(),s=tracceS(),l=livelli(),C=[],c,i,x,f={},Q=[],
  for(i=0;i<l.length;i++)if(l[i].h&&!f[x=clQ(l[i].h)]){f[x]=1;Q.push({n:x,h:l[i].h})}
  if(Q.length>1){col('qua','Qualit\u00e0');x=function(k){return function(){prQ=k;if(h)h.currentLevel=quale()}};voce('Automatica',!sc,x('auto'),'Si adatta da sola alla connessione.'+(v.videoHeight?' Adesso ricevi '+clQ(v.videoHeight)+'.':''));
   for(i=0;i<Q.length;i++)voce(Q[i].n,Q[i].n===sc,x(String(Q[i].h)),(Q[i].n==='SD'?'Si ferma di meno se la connessione \u00e8 lenta.':i===0?'La migliore di questo canale.':'Un po\u2019 pi\u00f9 leggera della migliore.')+' Vale finch\u00e9 non cambi canale.')}
- var w=finestra(),d=w?w.z-w.a:0,re=ritardo(),fa=re>12?' Stai guardando '+durata(re)+' fa.':'';col('alt','Altro');
- if(d>35){x=inizioProg();if(x)(function(x){voce('Rivedi dall\u2019inizio',null,function(){spostaA(x.p);toast('Riparte dall\u2019inizio');chiudi()},x.t)})(x);voce('Indietro 30 secondi',null,function(){indietro(30)},'Per risentire una frase.'+fa);if(d>150)voce('Scegli l\u2019orario',null,apriTempo,'Torna al momento che vuoi.'+fa);if(re>12)voce('Torna alla diretta',null,function(){inDiretta();chiudi()},trim(fa))}
- voce('Impostazioni',null,apriImp,appVecchia()?'C\u2019\u00e8 un aggiornamento da installare.':window.NAT?'Rete, accensione del box e aggiornamenti.':'Rete, accensione della TV e aggiornamenti.');return C}
-function apriOpz(){if(!cur)return;chiudi();OC=colonne();if(OC.length===1&&OC[0].v.length===1)return apriImp(true);aperto='opz';oc=0;or=scelta(OC[0]);disOpz();show('opz',1);subPosto()}
+ return C}
+function apriOpz(k){var i;if(!cur)return;chiudi();OC=colonne();if(!OC.length)return apriMenu();aperto='opz';oc=0;for(i=0;i<OC.length;i++)if(OC[i].k===k)oc=i;or=scelta(OC[oc]);disOpz();show('opz',1);subPosto()}
 function scelta(c){for(var i=0;i<c.v.length;i++)if(c.v[i].on)return i;return 0}
 /* le tracce possono comparire mentre il pannello e' aperto: il cursore resta sulla colonna e sulla voce dov'era */
-function disOpz(){var k=OC[oc]&&OC[oc].k,i,j,H='',c,n,a,p=prog(cur),q=ora(cur);OC=colonne();for(i=0;i<OC.length;i++)if(OC[i].k===k)oc=i;oc=Math.min(oc,OC.length-1);or=Math.max(0,Math.min(or,OC[oc].v.length-1));
+function disOpz(){var k=OC[oc]&&OC[oc].k,i,j,H='',c,n,a,p=prog(cur),q=ora(cur);OC=colonne();if(!OC.length)return chiudi();for(i=0;i<OC.length;i++)if(OC[i].k===k)oc=i;oc=Math.min(oc,OC.length-1);or=Math.max(0,Math.min(or,OC[oc].v.length-1));
  for(i=0;i<OC.length;i++){c=OC[i];n=c.v.length;a=i===oc?Math.max(0,Math.min(or-3,n-5)):Math.max(0,Math.min(scelta(c)-3,n-5));
   H+='<div class="oc'+(i===oc?' si':'')+'" style="left:'+(66+i*456)+'px"><h3>'+oIc(c.k)+c.t+(n>5?'<u>'+(i===oc?or+1+' di ':'')+n+'</u>':'')+'</h3>';
   for(j=a;j<Math.min(n,a+5);j++)H+='<div class="o'+(i===oc&&j===or?' f':'')+(c.v[j].on?' on':'')+'" data-c="'+i+'" data-r="'+j+'"><i>'+(c.v[j].on?'\u2713':'')+'</i>'+esc(c.v[j].n)+'</div>';H+='</div>'}
@@ -476,42 +471,52 @@ function muoviOpz(x,y){if(x){var n=Math.max(0,Math.min(OC.length-1,oc+x));if(n!=
 function okOpz(){var x=OC[oc]&&OC[oc].v[or];if(!x)return;x.fa();if(aperto==='opz'){disOpz();setTimeout(function(){if(aperto==='opz')disOpz()},150)}}
 
 /* ---- Impostazioni: una riga per cosa, con scritto com'e' adesso e che cosa fa OK ---- */
-var IL=[],ir=0,impSolo=false;
-function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia();
+var IL=[],ir=0;
+function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia(),nv;
  function riga(k,t,s,b,fa,on){R.push({k:k,t:t,s:s,b:b,fa:fa,on:on})}
- function rAgg(){riga('agg','Aggiornamenti',agg?'Controllo in corso\u2026':av?(NAT.versione()<9?'C\u2019\u00e8 una versione nuova dell\u2019app.':'C\u2019\u00e8 la nuova icona di TV Italia.')+' Dopo OK scegli Installa e poi Apri.':'Versione '+(window.TVI_V||'')+quando()+'. Si aggiorna da sola.',av?'Installa':'Controlla ora',aggiornaTutto)}
- if(av)rAgg();
  if(o&&o.m!=='n')riga('rete','Rete',reNome()||'Collegata','Cambia rete Wi-Fi',function(){if(netStato().m==='s'){chiudi();netSistema()}else apriNet('reti')});else riga('rete','Rete',reNome()||'Collegata');
  if(window.NAT&&NAT.avvio){a=NAT.avvio();
   riga('acc','Apri TV Italia quando accendi il box',a===2?'Manca un permesso: premi OK per darlo.':a===3?'Il box ha bloccato l\u2019apertura: premi OK per risolvere.':a===4?'TV Italia \u00e8 la schermata iniziale del box.':a===1?'Quando accendi il box parte da sola.':'Adesso va aperta a mano.',a===2||a===3?'Sistema':'',function(){if(a===2||a===3)return mostraPasso(a);if(a===4){NAT.casa(false);return toast('TV Italia non \u00e8 pi\u00f9 la schermata iniziale')}NAT.impostaAvvio(a===0)},a===1||a===4);
   if(a===4)riga('app','Altre app del box','Per aprire le altre app installate.','Apri',function(){NAT.altreApp()})}
  else if(!window.NAT)riga('acc','Apri TV Italia quando accendi la TV','Si attiva dalla TV: Impostazioni, Sistema, Impostazioni avanzate, Esecuzione automatica ultima applicazione.');
- if(!av)rAgg();
+ riga('agg','Aggiornamenti',agg?'Controllo in corso\u2026':'Versione '+(window.TVI_V||'')+quando()+'. Si aggiorna da sola.','Controlla ora',aggiornaTutto);
+ if(window.NAT&&NAT.installa&&NAT.versione){nv=NAT.versione();riga('apk','App del box (APK)',instE?'Android non l\u2019ha installata (errore '+instE+'). La TV continua a funzionare con la '+nomeApp(nv)+'.':av?'C\u2019\u00e8 la '+nomeApp(LETTORE)+', tu hai la '+nomeApp(nv)+'. Installala quando vuoi: la TV si ferma un minuto.':'Hai la '+nomeApp(nv)+', l\u2019ultima. Puoi reinstallarla se qualcosa non va.',av?'Installa':'Reinstalla',lettoreNuovo);R[R.length-1].da=av}
  riga('info','Dettagli tecnici',dett?(guidaE?'Guida TV: '+guidaE:guidaB?'Guida TV presa alle '+hm(guidaB):'Guida TV in arrivo')+'. Interruzioni '+blocchi+', cambi di qualit\u00e0 '+cambi+(h&&h.bandwidthEstimate?', rete '+(h.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':'')+(window.NAT&&NAT.box?'. '+NAT.box():''):'Servono solo se qualcosa non va.',dett?'Nascondi':'Mostra',function(){dett=!dett});
  return R}
-function apriImp(solo){chiudi();aperto='imp';dett=false;impSolo=solo===true;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}
+function apriImp(){chiudi();aperto='imp';dett=false;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}
 function disImp(){var i,x,H='<h1>Impostazioni</h1>';IL=righeImp();ir=Math.min(ir,IL.length-1);
- for(i=0;i<IL.length;i++){x=IL[i];H+='<div class="im'+(i===ir?' f':'')+(x.fa?'':' no')+'" data-i="'+i+'">'+oIc(x.k)+(x.fa?'<em'+(x.on===undefined||x.b?'':' class="sw'+(x.on?' on':'')+'"')+'>'+(x.on===undefined||x.b?x.b:'<s></s>')+'</em>':'')+'<b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>'}
- $('imp').innerHTML=H+'<p>'+(!impSolo?'':$('msg').style.display==='block'?esc(cur.name)+' non \u00e8 ancora partito: sottotitoli, audio e qualit\u00e0 si scelgono quando si vede.<br>':esc(cur.name)+' trasmette senza sottotitoli e con un solo audio: qui non c\u2019\u00e8 altro da scegliere.<br>')+'Indietro: torna alla TV</p>'}
+ for(i=0;i<IL.length;i++){x=IL[i];H+='<div class="im'+(i===ir?' f':'')+(x.fa?'':' no')+'" data-i="'+i+'">'+oIc(x.k)+(x.da?'<q></q>':'')+(x.fa?'<em'+(x.on===undefined||x.b?'':' class="sw'+(x.on?' on':'')+'"')+'>'+(x.on===undefined||x.b?x.b:'<s></s>')+'</em>':'')+'<b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>'}
+ $('imp').innerHTML=H+'<p>Indietro: torna alla TV</p>'}
 function muoviImp(d){var n=ir;do n+=d;while(IL[n]&&!IL[n].fa);if(IL[n]){ir=n;disImp()}}
 function okImp(){var x=IL[ir];if(!x||!x.fa)return;x.fa();if(aperto==='imp'){disImp();setTimeout(function(){if(aperto==='imp')disImp()},250)}}
 
 /* ---- schermo ---- */
 var mondoE=0,aperto='',col='li',gi=0,sel=0,L=[],barT=0,tT=0,gs=0;
 function toast(s,ms){$('toast').innerHTML=esc(s);show('toast',1);clearTimeout(tT);tT=setTimeout(function(){show('toast',0)},ms||5000)}
-function chiudi(){aperto='';show('pan',0);show('gui',0);show('gv',0);show('opz',0);show('tmp',0);show('bar',0);show('pas',0);show('net',0);show('imp',0);NV='';clearTimeout(barT);subPosto()}
+function chiudi(){aperto='';MM=false;show('pan',0);show('gui',0);show('gv',0);show('opz',0);show('tmp',0);show('bar',0);show('pas',0);show('net',0);show('imp',0);NV='';clearTimeout(barT);subPosto()}
 var fpsN=0,fpsT=0;
 /* risoluzione dal video, fps contati nei pezzi ricevuti (o dichiarati dal canale), velocita' dichiarata */
 function qualita(){var o=[],l=null,f=0;try{if(motore&&h){l=h.levels&&h.levels[h.currentLevel];if(v.videoHeight)o.push(v.videoWidth+'\u00d7'+v.videoHeight);
   f=fpsT?fpsN/fpsT:(l&&l.attrs?parseFloat(l.attrs['FRAME-RATE'])||0:0);if(f>1)o.push(Math.round(f)+' fps');if(l&&l.bitrate)o.push((l.bitrate/1e6).toFixed(1).replace('.',',')+' Mb/s')}}catch(e){}
  var re=ritardo();if(re>12)o.unshift('Stai guardando '+durata(re)+' fa');
  $('qual').innerHTML=o.join(', ')}
-setInterval(function(){if(aperto==='bar')qualita()},700);
-function barra(){qualita();var t=Date.now()-ritardo()*1000,p=prog(cur),i=ora(cur,t);$('bar').className=cur.num?'n'+String(cur.num).length:'';$('bn').innerHTML=(cur.num?'<i>'+cur.num+'</i>':'')+'<span>'+esc(cur.name)+(cur.p?', '+esc(nomeP(cur.p)):'')+(fav[cur.k]?'  \u2605':'')+'</span>';$('ora').innerHTML=hm(Date.now());
+setInterval(function(){if(aperto==='bar'){qualita();if(MM)disMenu()}},700);
+function barra(){qualita();var t=Date.now()-ritardo()*1000,p=prog(cur),i=ora(cur,t);$('bar').className=(cur.num?'n'+String(cur.num).length:'')+(MM?' me':'');$('bn').innerHTML=(cur.num?'<i>'+cur.num+'</i>':'')+'<span>'+esc(cur.name)+(cur.p?', '+esc(nomeP(cur.p)):'')+(fav[cur.k]?'  \u2605':'')+'</span>';$('ora').innerHTML=hm(Date.now());
  if(i<0){$('bt').innerHTML=t<Date.now()-12000?'In differita':'In diretta';$('bf').style.width='0';$('bx').innerHTML=cur.p||cur.r?'':guidaOk?'Programmi non disponibili per questo canale':'Carico i programmi\u2026';return}
  $('bt').innerHTML=esc(p[i].t);$('bf').style.width=((t-p[i].s)/(p[i].f-p[i].s)*100)+'%';
  $('bx').innerHTML=hm(p[i].s)+' \u2013 '+hm(p[i].f)+(p[i+1]?'. Dopo: '+esc(p[i+1].t):'')}
 function apriBarra(){if(!cur)return;chiudi();aperto='bar';barra();show('bar',1);subPosto();corregge([cur],18e4);barT=setTimeout(function(){if(aperto==='bar')chiudi()},5000)}
+/* ---- il menu: OK sul canale apre la barra con un tasto per ogni cosa, sempre nello stesso ordine. Un tasto c'e' solo se il canale ha quella cosa ---- */
+var MM=false,MV=[],mi=0,mH='',mDa=false,MT={riv:'Rivedi',sub:'Sottotitoli',aud:'Audio',qua:'Qualit\u00e0'};
+function vociMenu(){var o=[],K=motore?colonne():[],i;function v(k,t,fa){o.push({k:k,t:t,fa:fa})}
+ v('can','Canali',apriPan);v('gui','Guida TV',function(){apriGuida()});for(i=0;i<K.length;i++)(function(k){v(k,MT[k],function(){apriOpz(k)})})(K[i].k);
+ v('fav','Preferito',function(){preferito(cur)});v('imp','Impostazioni',apriImp);return o}
+function disMenu(){var k=MV[mi]&&MV[mi].k,i,H='';MV=vociMenu();for(i=0;i<MV.length;i++)if(MV[i].k===k)mi=i;mi=Math.max(0,Math.min(mi,MV.length-1));
+ for(i=0;i<MV.length;i++)H+='<div class="mv'+(i===mi?' f':'')+(MV[i].k==='fav'&&fav[cur.k]?' si':'')+'" data-m="'+i+'">'+oIc(MV[i].k)+(MV[i].k==='imp'&&mDa?'<q></q>':'')+MV[i].t+'</div>';if(H!==mH)$('bm').innerHTML=mH=H}
+function apriMenu(){if(!cur)return apriPan();apriBarra();MM=true;MV=[];mi=0;mDa=daFare();disMenu();barra();subPosto();attesaMenu()}
+function attesaMenu(){clearTimeout(barT);barT=setTimeout(function(){if(aperto==='bar')chiudi()},15000)}
+function muoviMenu(d){mi=(mi+d+MV.length)%MV.length;disMenu();attesaMenu()}
+function okMenu(){var x=MV[mi];attesaMenu();if(x)x.fa();if(aperto==='bar'&&MM)disMenu()}
 function apriPan(){chiudi();aperto='pan';col='li';if(GRUPPI[gi]==='Locali'&&cur&&cur.g==='Locali'&&!paese&&zona(cur))paese='z:'+zona(cur).split('/')[0];else if(GRUPPI[gi]==='Locali'&&paese&&(!cur||cur.g!=='Locali'||!inZona(cur,paese)))paese='';L=lista(GRUPPI[gi]);if(cur&&L.indexOf(cur)<0&&!(L[0]&&L[0].paese)){if(cur.r)gi=GRUPPI.indexOf('Radio');else if(cur.p){gi=GRUPPI.indexOf('Mondo');paese=cur.p}else gi=0;L=lista(GRUPPI[gi])}sel=Math.max(0,L.indexOf(cur));disegna();show('pan',1);corregge(C,6e5)}
 function radioRai(c){return/^rai /i.test(c.name)}
 function disegna(){if(GRUPPI[gi]==='Radio')corregge(RA.filter(radioRai),6e5);if(GRUPPI[gi]==='Mondo'&&!W.length&&!mondoIn&&Date.now()-mondoE>20000){mondoE=Date.now();mondo()}var h='',i,c,p,o,k=L[sel]&&L[sel].k;L=lista(GRUPPI[gi]);for(i=0;i<L.length;i++)if(L[i].k===k){sel=i;break}
@@ -568,9 +573,10 @@ var cifre='',nT=0;
 function cifra(n){cifre=(cifre+n).slice(-3);$('num').innerHTML=cifre;show('num',1);clearTimeout(nT);nT=setTimeout(function(){var n=+cifre,i,c=null;cifre='';show('num',0);
  for(i=0;i<C.length;i++)if(C[i].num===n&&(!c||(spento(c)&&!spento(C[i]))))c=C[i];if(c){chiudi();vai(c)}else toast('Nessun canale con il numero '+n)},1500)}
 function ok(){if(aperto==='pan'){if(col==='gr'){col='li';sel=0;disegna()}else if(L[sel]&&L[sel].paese){paese=L[sel].paese;sel=0;L=[];disegna()}else if(L[sel]){var c=L[sel];chiudi();if(c!==cur||!motore)vai(c);else apriBarra()}}
- else if(aperto==='guida')okGuida();else if(aperto==='gui')chiudi();else if(aperto==='opz')okOpz();else if(aperto==='imp')okImp();else if(aperto==='tempo')daQui();else if(aperto==='passo')passoOk();else if(aperto==='rete')netOk();else if(aperto==='bar')apriOpz();else apriBarra()}
+ else if(aperto==='guida')okGuida();else if(aperto==='gui')chiudi();else if(aperto==='opz')okOpz();else if(aperto==='imp')okImp();else if(aperto==='tempo')daQui();else if(aperto==='passo')passoOk();else if(aperto==='rete')netOk();else if(aperto==='bar'&&MM)okMenu();else apriMenu()}
 function suPaesi(){var p='p:'+paese,i;paese='';L=lista(GRUPPI[gi]);sel=0;for(i=0;i<L.length;i++)if(L[i].k===p)sel=i;disegna()}
 function muovi(d){if(col==='gr'){paese='';gi=(gi+d+GRUPPI.length)%GRUPPI.length;sel=0;L=[]}else if(L.length)sel=(sel+d+L.length)%L.length;disegna()}
+var chiT=0;
 var okT=0,okGiu=false,okLungo=false;
 document.addEventListener('keydown',function(e){var k=e.keyCode;
  if(k===13){if(!okGiu){okGiu=true;okLungo=false;okT=setTimeout(function(){if(aperto==='rete'||aperto==='opz'||aperto==='imp')return;okLungo=true;var c=aperto==='pan'&&col==='li'?L[sel]:cur;if(!c||!c.paese)preferito(c)},800)}e.preventDefault();return}
@@ -580,19 +586,20 @@ document.addEventListener('keydown',function(e){var k=e.keyCode;
  if(k>=48&&k<=57){cifra(k-48);return}
  if(k>=96&&k<=105){cifra(k-96);return}
  var usato=true;
- if(k===38||k===40){var d=k===38?-1:1;if(aperto==='pan')muovi(d);else if(aperto==='guida')muoviGuida(0,d);else if(aperto==='gui'){gs+=d;disGui()}else if(aperto==='opz')muoviOpz(0,d);else if(aperto==='imp')muoviImp(d);else if(aperto==='tempo'){if(d>0){clearTimeout(tmpT);tmpP=0;inDiretta();riposo()}}else salta(d)}
+ if(k===38||k===40){var d=k===38?-1:1;if(aperto==='pan')muovi(d);else if(aperto==='guida')muoviGuida(0,d);else if(aperto==='gui'){gs+=d;disGui()}else if(aperto==='opz')muoviOpz(0,d);else if(MM)attesaMenu();else if(aperto==='imp')muoviImp(d);else if(aperto==='tempo'){if(d>0){clearTimeout(tmpT);tmpP=0;inDiretta();riposo()}}else salta(d)}
  else if((k===427||k===428)&&aperto==='guida'){gv.r=Math.max(0,Math.min(GC.length-1,gv.r+(k===427?GR:-GR)));disGuida()}
  else if(k===427)salta(1);else if(k===428)salta(-1);
+ else if(MM&&(k===37||k===39))muoviMenu(k===37?-1:1);
  else if(aperto==='guida'&&(k===37||k===39))muoviGuida(k===37?-1:1,0);
  else if(aperto==='tempo'&&(k===37||k===39))passoTempo(k===37?-1:1);
  else if(aperto==='opz'&&(k===37||k===39))muoviOpz(k===37?-1:1,0);else if(aperto==='imp'&&(k===37||k===39));
  else if(k===37){if(aperto==='pan'){if(col==='li'&&dentro())suPaesi();else{col='gr';disegna()}}else if(aperto==='gui')chiudi();else apriPan()}
  else if(k===39){if(aperto==='pan'){if(col==='gr'){col='li';disegna()}else if(L[sel]&&L[sel].paese)ok();else if(L[sel])apriGuida(1);else chiudi()}else if(aperto!=='gui')apriGuida()}
  else if(k===10073)apriPan();else if(k===457)apriBarra();else if(k===458)aperto==='guida'?chiudi():apriGuida(aperto==='pan'&&L[sel]&&!L[sel].paese);
- else if(k===404||k===10135)aperto==='opz'||aperto==='imp'?chiudi():apriOpz();
+ else if(k===404||k===10135)aperto==='opz'||aperto==='imp'||MM?chiudi():apriMenu();
  else if(k===405)sposta(-0.1);else if(k===406)sposta(0.1);
  else if(k===403){if(!(aperto==='pan'&&col==='li'&&L[sel]&&L[sel].paese))preferito(aperto==='pan'&&col==='li'?L[sel]:cur)}
- else if(k===10009||k===27||k===8){if(aperto==='pan'&&dentro()&&col==='li')suPaesi();else if(aperto)chiudi();else if(prima)vai(prima);else esci()}
+ else if(k===10009||k===27||k===8){if(aperto==='pan'&&dentro()&&col==='li')suPaesi();else if(aperto==='passo')apriImp();else if(aperto){chiudi();chiT=Date.now()}else if(Date.now()-chiT<1500);else if(prima)vai(prima);else esci()}
  else usato=false;
  if(usato)e.preventDefault()});
 document.addEventListener('keyup',function(e){if(e.keyCode!==13)return;clearTimeout(okT);if(okGiu&&!okLungo)ok();okGiu=false});
