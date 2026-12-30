@@ -168,8 +168,55 @@ public class Principale extends Activity implements Player.Listener {
             }
         } }).start();
     }
+    // ---- browser: e' un'altra app, separata da questa ----
+    static final String BROWSER = "it.provaadblock.app", PACCHI = "https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/";
+    private volatile boolean scaricaB;
+    private void browserDice(final int n) { h.post(new Runnable() { public void run() { js("window.NATB&&NATB(" + n + ")"); } }); }
+    /** Il file e' diviso in parti: base + abi + ".1", ".2"... sha = "abi:impronta:byte:parti,...". Alla pagina: 0-100 scaricato, 101 in mano ad Android, -1 rete, -2 poco spazio, -3 box non adatto, -4 file rovinato. */
+    private void browserInstalla(final String base, final String sha) {
+        if (scaricaB) return;
+        scaricaB = true;
+        new Thread(new Runnable() { public void run() {
+            android.content.pm.PackageInstaller.Session s = null; int esito = -1;
+            try {
+                if (!base.startsWith(PACCHI) || base.contains("..")) return;
+                String abi = null, attesa = null;
+                if (Build.VERSION.SDK_INT >= 26) for (String a : Build.SUPPORTED_ABIS) { for (String x : sha.split(",")) if (x.startsWith(a + ":")) { abi = a; attesa = x.substring(a.length() + 1); break; } if (abi != null) break; }
+                if (abi == null) { esito = -3; return; }
+                if (getFilesDir().getUsableSpace() < 700L << 20) { esito = -2; return; }
+                android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+                android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                sp.setAppPackageName(BROWSER);
+                String[] q3 = attesa.split(":"); attesa = q3[0]; long lungo = Long.parseLong(q3[1]), tot = 0; int parti = Integer.parseInt(q3[2]), prima = -1;
+                s = pi.openSession(pi.createSession(sp));
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                try (java.io.OutputStream o = s.openWrite("browser", 0, lungo)) {
+                    byte[] b = new byte[65536]; int n;
+                    for (int k = 1; k <= parti; k++) {
+                        Rete.Risposta r = Rete.apri(base + abi + "." + k);
+                        if (r.stato != 200) return;
+                        try (java.io.InputStream d = r.dati) { while ((n = d.read(b)) > 0) { if (tot + n > lungo) { esito = -4; return; } o.write(b, 0, n); md.update(b, 0, n); tot += n; int q = (int) (tot * 100 / lungo); if (q != prima) browserDice(prima = q); } }
+                    }
+                    if (tot != lungo) return;
+                    s.fsync(o);
+                }
+                StringBuilder t = new StringBuilder(); for (byte b : md.digest()) t.append(String.format("%02x", b));
+                if (!t.toString().equals(attesa)) { esito = -4; return; }
+                android.content.Intent i = new android.content.Intent(Principale.this, Principale.class).setAction("browser");
+                s.commit(android.app.PendingIntent.getActivity(Principale.this, 8, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
+                s = null; esito = 101;
+            } catch (Exception e) { /* resta -1 */ }
+            finally { if (s != null) try { s.abandon(); } catch (Exception x) { /* gia' chiusa */ } scaricaB = false; browserDice(esito); }
+        } }).start();
+    }
     @Override protected void onNewIntent(android.content.Intent i) {
         super.onNewIntent(i);
+        if ("browser".equals(i.getAction())) {
+            int e = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -1);
+            android.content.Intent c = i.getParcelableExtra(android.content.Intent.EXTRA_INTENT);
+            if (e == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION && c != null) try { startActivity(c); return; } catch (Exception x) { e = 1; }
+            js("window.NATB&&NATB(" + (e == 0 ? 200 : 300 + e) + ")"); return;
+        }
         if (!"installa".equals(i.getAction())) return;
         int e = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -1);
         if (e == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
@@ -200,6 +247,15 @@ public class Principale extends Activity implements Player.Listener {
         @JavascriptInterface public int versione() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; } }
         @JavascriptInterface public void sposta(final double s) { h.post(new Runnable() { public void run() { if (p != null) { if (s < 0) p.seekToDefaultPosition(); else p.seekTo((long) (s * 1000)); } } }); }
         @JavascriptInterface public void installa(String u) { Principale.this.installa(u); }
+        /** Versione del browser installato, 0 se non c'e'. */
+        @JavascriptInterface public int browser() { try { return getPackageManager().getPackageInfo(BROWSER, 0).versionCode; } catch (Exception e) { return 0; } }
+        @JavascriptInterface public void browserInstalla(String base, String sha) { Principale.this.browserInstalla(base, sha); }
+        @JavascriptInterface public boolean browserApri() {
+            android.content.Intent i = getPackageManager().getLaunchIntentForPackage(BROWSER);
+            if (i == null) i = getPackageManager().getLeanbackLaunchIntentForPackage(BROWSER);
+            if (i == null) return false;
+            try { startActivity(i); return true; } catch (Exception e) { return false; }
+        }
         @JavascriptInterface public void apri(final String u) { h.post(new Runnable() { public void run() { Principale.this.apri(u); } }); }
         @JavascriptInterface public void ferma() { h.post(new Runnable() { public void run() { Principale.this.ferma(); } }); }
         @JavascriptInterface public void traccia(final String tipo, final int i) { h.post(new Runnable() { public void run() { scegli(tipo, i); } }); }
