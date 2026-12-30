@@ -21,7 +21,7 @@ def unisci(d,fuori=()):
         if n in fuori: return m[0]
         t=L(d+'/'+n); assert '</script' not in t.lower() and '<!--' not in t,n
         return '<script>'+t+'</script>'
-    x=x.replace('@GUIDA@',L(d+'/pako.js')+'\n'+L(d+'/guida-worker.js'))
+    if '@GUIDA@' in x: x=x.replace('@GUIDA@',L(d+'/pako.js')+'\n'+L(d+'/guida-worker.js'))
     return re.sub(r'<script src="([a-z-]+\.js)"></script>',js,x)
 def vecchia(x):
     """iPhone e iPad con iOS 12-14: stesso programma, scritto in modo che lo capisca Safari 12, senza i sottotitoli automatici"""
@@ -33,11 +33,13 @@ def pagina(p,v):
     if p=='iphone12': return vecchia(pagina('telefono',v))
     if p=='iphone': p='telefono'
     if p=='telefono': x=L(Q+'/telefono/pagina.html').replace('/*@CARATTERI@*/',L(Q+'/caratteri/titillium.css'))
+    elif p=='siti': x=unisci(Q+'/siti-samsung')  # app Siti per la Samsung
     elif p=='samsung': x=unisci(Q+'/tv',('hls.js',))
     else:
         subprocess.run([sys.executable,Q+'/box/pagina.py'],check=True); x=unisci(Q+'/box/assets/tv')
-    assert x.count('/*@RADIO@*/[]')==1,p; x=x.replace('/*@RADIO@*/[]',json.dumps(json.load(open(Q+'/radio.json',encoding='utf8')),ensure_ascii=False,separators=(',',':')))
-    assert x.count('/*@ZONE@*/{}')==1,p; x=x.replace('/*@ZONE@*/{}',json.dumps(json.load(open(Q+'/zone.json',encoding='utf8')),ensure_ascii=False,separators=(',',':')))
+    if p!='siti':
+      assert x.count('/*@RADIO@*/[]')==1,p; x=x.replace('/*@RADIO@*/[]',json.dumps(json.load(open(Q+'/radio.json',encoding='utf8')),ensure_ascii=False,separators=(',',':')))
+      assert x.count('/*@ZONE@*/{}')==1,p; x=x.replace('/*@ZONE@*/{}',json.dumps(json.load(open(Q+'/zone.json',encoding='utf8')),ensure_ascii=False,separators=(',',':')))
     n=Q+'/box/nuova.txt'; x=x.replace('@NUOVA@',L(n).strip() if os.path.exists(n) else '')  # impronta dell'APK di TV Italia nuova, per chi ha ancora la vecchia
     i=x.rindex('</script>'); x=x[:i]+'\nwindow.TVI_VIVA=true;window.TVI_V=%d;\n'%v+x[i:]
     return x
@@ -45,14 +47,14 @@ def testo(x): return json.dumps(x,ensure_ascii=False).replace('</','<\\/').repla
 def guscio(p,v):
     d=testo(pagina(p,v)); ios=p.startswith('iphone'); p='telefono' if p=='iphone' else p
     s=L(Q+'/avvio.js').replace('@P@',p).replace('@V@',str(v))
-    s=s.replace('@URL@','u' if p=='samsung' else "'/get?u='+encodeURIComponent(u)").replace('@TOGLI@',"if(t.slice(0,3)!=='200')t='';else t=t.slice(3);" if p=='box' else '')
+    s=s.replace('@URL@','u' if p in('samsung','siti') else "'/get?u='+encodeURIComponent(u)").replace('@TOGLI@',"if(t.slice(0,3)!=='200')t='';else t=t.slice(3);" if p=='box' else '')
     s=s.replace('@VOCE@',testo(L(Q+'/telefono/voce.js')) if p=='telefono' else "''").replace('@DENTRO@',d)
     if ios:
         # l'app iPhone passa dal suo ponte: fetch, non XMLHttpRequest
         i=s.index('function get(u,f){'); j=s.index('/* prende la versione nuova',i)
         s="window.TVI_PC=false;window.TVI_P='"+p+"';\n"+(L(Q+'/telefono/ios12.js') if p=='iphone12' else '')+s[:i]+"function get(u,f){fetch('/get?u='+encodeURIComponent(u)).then(function(r){return r.ok?r.text():''}).then(f,function(){f('')})}\n"+s[j:]
-    vp={'telefono':'width=device-width,initial-scale=1','iphone12':'width=device-width,initial-scale=1','samsung':'width=1920, user-scalable=no','box':'width=2048, user-scalable=no'}[p]
-    return '<!DOCTYPE html>\n<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="'+vp+'"><title>TV Italia</title>'+('<script src="$WEBAPIS/webapis/webapis.js"></script>' if p=='samsung' else '')+'</head><body style="background:'+('transparent' if p=='box' else '#000')+'"><script>\n'+s+'</script></body></html>\n'
+    vp={'telefono':'width=device-width,initial-scale=1','iphone12':'width=device-width,initial-scale=1','samsung':'width=1920, user-scalable=no','siti':'width=1920, user-scalable=no','box':'width=2048, user-scalable=no'}[p]
+    return '<!DOCTYPE html>\n<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="'+vp+'"><title>TV Italia</title>'+('<script src="$WEBAPIS/webapis/webapis.js"></script>' if p in('samsung','siti') else '')+'</head><body style="background:'+('transparent' if p=='box' else '#000')+'"><script>\n'+s+'</script></body></html>\n'
 if __name__=='__main__':
     A=sys.argv[1:]; X=[a.split('=') for a in A if '=' in a]
     if A[0]=='base':

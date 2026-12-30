@@ -1,0 +1,10 @@
+SITI PER LA TV SAMSUNG (2016, Tizen 2.4)
+
+1. Accendi TV e PC, sulla stessa rete, con lo stesso PC che hai usato per Telecamere.
+2. Estrai tutto lo zip e fai doppio clic su INSTALLA_SITI.bat. Aspetta la scritta FATTO: la TV apre Siti da sola.
+3. Inquadra il QR con il telefono: da li' mandi un sito alla TV e colleghi il foglio Google.
+
+TV Italia e Telecamere non vengono toccate.
+I siti si aprono nel browser della TV, che e' del 2016: senza adblock, e molti siti di oggi non partono.
+Quello che mandi dal telefono compare solo con l'app Siti aperta. Se e' chiusa ti aspetta li' per 3 giorni.
+Se non si installa, nella cartella resta esito-siti.txt.

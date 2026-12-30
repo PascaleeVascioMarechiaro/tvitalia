@@ -1,0 +1,14 @@
+*{margin:0;padding:0;-webkit-box-sizing:border-box;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#0a2a25;color:#f3f1e7;font-family:Titillium,"SamsungOne",Arial,sans-serif;font-weight:400}
+b,h1{font-weight:600}
+h1{position:absolute;left:136px;top:48px;font-size:76px;line-height:92px}
+#sl{position:absolute;left:100px;top:168px;width:1100px;height:812px;overflow:hidden}#sm{position:absolute;left:0;top:0;width:1100px}
+h2{height:62px;padding-left:36px;font-size:34px;line-height:46px;font-weight:400;color:#dcbf82}.sr+h2{margin-top:30px}
+.sr{height:112px;padding:11px 36px 0;border-radius:28px}.sr b,.sr span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sr b{font-size:42px;line-height:48px}.sr span{font-size:32px;line-height:40px;color:#c3d5ce}
+.sr.f{background:#f3f1e7;color:#0a2a25}.sr.f span{color:#3f5f57}
+#sq{position:absolute;left:1306px;top:168px;width:500px}#sqr,#sqr canvas{display:block;width:440px;height:440px}#sqr{border-radius:28px;overflow:hidden;background:#fff}
+#sq b{display:block;margin-top:30px;font-size:42px;line-height:50px}#sq span,#sq em{display:block;margin-top:10px;font-size:32px;line-height:42px;font-style:normal;color:#c3d5ce}#sq em{color:#dcbf82}#sq em.no{color:#ffb09c}
+#giu{position:absolute;left:136px;bottom:20px;font-size:34px;line-height:52px;color:#a9c3ba}
+#scr{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;padding:120px 136px;background:#0a2a25;z-index:3}#scr h2{height:auto;padding:0;font-size:60px;line-height:80px;color:#f3f1e7}#in{display:block;width:1300px;height:100px;margin:40px 0 24px;padding:0 32px;border:0;border-radius:24px;font-size:46px;background:#f3f1e7;color:#0a2a25}#scr p{font-size:34px;color:#a9c3ba}
+#vi{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000;z-index:2}
+#toast{display:none;position:absolute;left:360px;top:44px;width:1200px;text-align:center;font-size:36px;line-height:48px;font-weight:600;padding:24px 40px;border-radius:48px;background:#f3f1e7;color:#0a2a25;z-index:4}
