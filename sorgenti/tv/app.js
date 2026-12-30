@@ -410,9 +410,12 @@ function passoOk(){var n=PA,k=0;chiudi();if(n===1)return lettoreNuovo();if(n===3
  if(!NAT.chiediPermesso())return mostraPasso(3);clearInterval(paT);paT=setInterval(function(){var a=NAT.avvio();if(a===1){clearInterval(paT);toast('Fatto. Alla prossima accensione TV Italia si apre da sola',9000)}else if(++k>150)clearInterval(paT)},2000)}
 /* l'app vera e propria del box: la installa Android, che chiede conferma */
 function appVecchia(){return !!(window.NAT&&NAT.installa&&NAT.versione&&NAT.versione()<LETTORE)}
-function lettoreNuovo(){chiudi();toast('Scarico l\u2019aggiornamento. Quando Android lo chiede, premi Installa e poi Apri',15000);NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-'+LETTORE+'.apk')}
-setTimeout(function(){if(load('segue',0)){save('segue',0);if(appVecchia())return lettoreNuovo()}
- mostraPasso(0)},9000);
+function lettoreNuovo(t){if(!t)chiudi();toast(t||'Scarico l\u2019aggiornamento. Quando Android lo chiede, premi Installa e poi Apri',15000);NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-'+LETTORE+'.apk')}
+/* da Android 12 l'app puo' installare da sola la sua versione nuova, senza chiedere: si chiude e si riapre. Solo se ha il permesso di riaprirsi, e al massimo due volte per versione */
+function daSola(){var m=/Android (\d+)/.exec(navigator.userAgent),a,c;if(!appVecchia()||!m||+m[1]<12||!NAT.avvio)return false;
+ a=NAT.avvio();if(a!==1&&a!==4)return false;c=load('sola',{});if(c.n!==LETTORE)c={n:LETTORE,k:0};if(c.k>1)return false;c.k++;save('sola',c);
+ lettoreNuovo('Installo la nuova versione di TV Italia. Si chiude un momento e si riapre da sola');return true}
+setTimeout(function(){if(load('segue',0)){save('segue',0);if(appVecchia())lettoreNuovo()}},9000);
 window.NATI=function(n){if(n===-1&&aperto!=='tempo')return;if(n>0)toast('Aggiornamento non installato. Riprova dalle impostazioni')};
 /* quando questo apparecchio ha preso la versione che sta usando */
 function quando(){var t=load('versd',0),d=ita(t);return t?', aggiornata il '+d.getUTCDate()+' '+'gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre'.split(',')[d.getUTCMonth()]+' alle '+hm(t):''}
