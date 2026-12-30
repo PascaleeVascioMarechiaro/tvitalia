@@ -12,7 +12,7 @@ if [ ! -x "$B/clang" ]; then
 fi
 R=3a0867c2bfda4a4d4309ca1a8cbdc6175e67f587
 if [ ! -f ff/lib/libavcodec.a ]; then
-  curl -fL --retry 3 -o ff.tgz https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/$R
+  [ -s ff.tgz ] || curl -fL --retry 3 -o ff.tgz https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/$R
   echo "83220fe0807da10df19714176f02ec3d3812ef0e055f69e940d01b3ad1379cdb  ff.tgz" | sha256sum -c -
   tar xzf ff.tgz; mkdir -p ffb; cd ffb
   ../FFmpeg-$R/configure --prefix="$L/ff" --cc="$B/arm-nacl-clang" --ar="$B/arm-nacl-ar" --ranlib="$B/arm-nacl-ranlib" --target-os=none --arch=arm --cpu=generic --enable-cross-compile \

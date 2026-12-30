@@ -1,0 +1,8 @@
+TELECAMERE PER LA TV SAMSUNG (2016, Tizen 2.4)
+
+1. TV e PC accesi, sulla stessa rete. Sulla TV: Apps, tasti 1 2 3 4 5, Developer mode su On,
+   indirizzo di questo PC, poi spegni e riaccendi la TV. Se TV Italia 2 l'hai messa da questo PC, e' gia' fatto.
+2. Doppio clic su INSTALLA_TELECAMERE.bat e aspetta la scritta FATTO.
+3. Sulla TV l'app cerca il DVR da sola. Se ha una password, scrivila nelle Impostazioni dell'app.
+
+TV Italia 2 non viene toccata. Se non si vede qualcosa: Impostazioni, Controlla il collegamento, e fai una foto.
