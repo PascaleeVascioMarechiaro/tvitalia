@@ -397,7 +397,7 @@ function netOk(){if(NV==='tasti')netPremi();else if(NO[NS])NO[NS][1]()}
 function netClic(x){while(x&&x.getAttribute&&!x.getAttribute('data-i')&&!x.getAttribute('data-t'))x=x.parentNode;if(!x||!x.getAttribute)return;var i=x.getAttribute('data-i'),t=x.getAttribute('data-t');if(t){t=t.split(',');NX=+t[0];NY=+t[1]}else NS=+i;netOk()}
 setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
-var LETTORE=10;
+var LETTORE=11;
 /* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
 function mostraPasso(n){var P=n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli TV Italia Box e attivalo, poi torna qui con Indietro.','Dai il permesso']:
@@ -410,6 +410,14 @@ var instE=0;
 function appVecchia(){return !!(window.NAT&&NAT.installa&&NAT.versione&&NAT.versione()<LETTORE)}
 function nomeApp(n){return((n+9)/10).toFixed(1)}
 function lettoreNuovo(){chiudi();instE=0;toast('Scarico l\u2019app. Se Android lo chiede, premi Installa e poi Apri',15000);NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-'+LETTORE+'.apk')}
+/* il browser e' un'app a parte: si scarica dal ramo browser-file e lo installa Android, che chiede sempre conferma */
+var BROW={v:4,u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/browser-file/4/browser-',s:'arm64-v8a:c862b85e99bb10a2b50488df8ed9ef8c146aeaca3811be227c7dc2735904038d:135493786:2,armeabi-v7a:f55e9e41d65d1d989eb6bfbffc430a14890886ce754d47571585d7e2498292ab:131322788:2'},broN=-1,broT='';
+function conBrowser(){return !!(window.NAT&&NAT.browser&&NAT.browserInstalla)}
+function browserOk(){if(NAT.browser()>=BROW.v){chiudi();if(!NAT.browserApri())toast('Il browser non si apre. Reinstallalo da Impostazioni');return}
+ if(broN>=0)return;broN=0;broT='';NAT.browserInstalla(BROW.u,BROW.s)}
+window.NATB=function(n){var x={'-1':'Scaricamento interrotto: controlla la rete e riprova.','-2':'Non c\u2019\u00e8 abbastanza spazio sul box: servono 700 MB liberi.','-3':'Questo box non pu\u00f2 usare il browser.','-4':'Il file \u00e8 arrivato rovinato. Riprova.'};
+ if(n>=0&&n<=100)broN=n;else{broN=-1;broT=n===200?'':n===101?'Se Android lo chiede, consenti l\u2019installazione e premi Installa.':x[n]||'Android non l\u2019ha installato (errore '+(n-300)+').';if(n===200)toast('Browser installato: lo apri da Impostazioni');else if(aperto!=='imp')toast(broT,9000)}
+ if(aperto==='imp')disImp()};
 /* qualcosa da sistemare: un puntino sulla voce Impostazioni, nient'altro */
 function daFare(){var a=window.NAT&&NAT.avvio?NAT.avvio():0;return appVecchia()||a===2||a===3}
 window.NATI=function(n){if(n>0){instE=n;toast('App non installata (errore '+n+'). Quella di prima continua a funzionare')}};
@@ -442,7 +450,7 @@ function aggiornaTutto(){if(agg)return;agg=1;toast('Controllo gli aggiornamenti\
 /* ---- sottotitoli, audio e qualita': un pannello in basso a colonne, cosi' il video resta visibile e ogni scelta si vede subito.
    Destra e sinistra cambiano colonna, su e giu' la voce. Rete, accensione e aggiornamenti stanno nella schermata Impostazioni ---- */
 var OC=[],oc=0,or=0,dett=false,grS=+load('subg',0)||0,camS=0,camT=0,GRN=['normale','grande','molto grande'];
-var OI={sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
+var OI={brw:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
  rete:'<path d="M8.500 15.500a5 5 0 0 1 7 0M5.500 12a9 9 0 0 1 13 0M2.500 8.600a13.400 13.400 0 0 1 19 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',acc:'<path d="M12 3.500v8"/><path d="M7 6.500a7.500 7.500 0 1 0 10 0"/>',agg:'<path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/>',app:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',apk:'<path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500"/><path d="M4 17v2.500h16V17"/>',can:'<rect x="3" y="6" width="18" height="12" rx="2.500"/><path d="M8.500 21h7M8 2.800l4 3.200 4-3.200"/>',gui:'<rect x="3.500" y="4.500" width="17" height="15.500" rx="2.500"/><path d="M3.500 9.500h17M9 9.500V20M9 14.700h11.500"/>',fav:'<path d="M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',imp:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>'};
 function oIc(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+OI[k]+'</svg>'}
 /* sopra il pannello e la barra i sottotitoli si alzano, per non finirci sotto */
@@ -481,6 +489,7 @@ function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia(),nv;
  else if(!window.NAT)riga('acc','Apri TV Italia quando accendi la TV','Si attiva dalla TV: Impostazioni, Sistema, Impostazioni avanzate, Esecuzione automatica ultima applicazione.');
  riga('agg','Aggiornamenti',agg?'Controllo in corso\u2026':'Versione '+(window.TVI_V||'')+quando()+'. Si aggiorna da sola.','Controlla ora',aggiornaTutto);
  if(window.NAT&&NAT.installa&&NAT.versione){nv=NAT.versione();riga('apk','App del box (APK)',instE?'Android non l\u2019ha installata (errore '+instE+'). La TV continua a funzionare con la '+nomeApp(nv)+'.':av?'C\u2019\u00e8 la '+nomeApp(LETTORE)+', tu hai la '+nomeApp(nv)+'. Installala quando vuoi: la TV si ferma un minuto.':'Hai la '+nomeApp(nv)+', l\u2019ultima. Puoi reinstallarla se qualcosa non va.',av?'Installa':'Reinstalla',lettoreNuovo);R[R.length-1].da=av}
+ if(conBrowser()){nv=NAT.browser();riga('brw','Browser con adblock',broN>=0?'Scarico\u2026 '+broN+'%. Puoi tornare a guardare la TV.':broT&&nv<BROW.v?broT:nv>=BROW.v?'Installato. Per navigare su internet dalla TV.':nv?'C\u2019\u00e8 una versione nuova.':'Per navigare su internet dalla TV. Scarica circa 125 MB.',broN>=0?'':nv>=BROW.v?'Apri':nv?'Aggiorna':'Installa',browserOk)}
  riga('info','Dettagli tecnici',dett?(guidaE?'Guida TV: '+guidaE:guidaB?'Guida TV presa alle '+hm(guidaB):'Guida TV in arrivo')+'. Interruzioni '+blocchi+', cambi di qualit\u00e0 '+cambi+(h&&h.bandwidthEstimate?', rete '+(h.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':'')+(window.NAT&&NAT.box?'. '+NAT.box():''):'Servono solo se qualcosa non va.',dett?'Nascondi':'Mostra',function(){dett=!dett});
  return R}
 function apriImp(){chiudi();aperto='imp';dett=false;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}
