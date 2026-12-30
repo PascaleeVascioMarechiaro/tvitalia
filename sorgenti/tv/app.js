@@ -397,11 +397,14 @@ function netOk(){if(NV==='tasti')netPremi();else if(NO[NS])NO[NS][1]()}
 function netClic(x){while(x&&x.getAttribute&&!x.getAttribute('data-i')&&!x.getAttribute('data-t'))x=x.parentNode;if(!x||!x.getAttribute)return;var i=x.getAttribute('data-i'),t=x.getAttribute('data-t');if(t){t=t.split(',');NX=+t[0];NY=+t[1]}else NS=+i;netOk()}
 setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
-var LETTORE=12;
+/* TV Italia nuova (dalla 21, cioe' 3.0): stesso programma ma un'altra app per Android, con la chiave in /chiavi del progetto. Per Android si chiama it.provaadblock.app,
+   il nome che aveva il primo browser, perche' il lettore 11 sa installare solo quello. Solo la nuova ha NEG */
+var LETTORE=window.NEG||!window.NAT?21:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
+ NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-21/',s:'@NUOVA@'};
 /* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
-function mostraPasso(n){var P=n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli TV Italia Box e attivalo, poi torna qui con Indietro.','Dai il permesso']:
-  ['Il box non ha aperto TV Italia','Alcuni box lo bloccano. Si risolve usando TV Italia come schermata iniziale: scegli TV Italia Box e, se lo chiede, Sempre. Le altre app restano nelle impostazioni.','Usa come schermata iniziale'];
+function mostraPasso(n){var P=n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli '+ANDR+' e attivalo, poi torna qui con Indietro.','Dai il permesso']:
+  ['Il box non ha aperto TV Italia','Alcuni box lo bloccano. Si risolve usando TV Italia come schermata iniziale: scegli '+ANDR+' e, se lo chiede, Sempre. Le altre app restano nelle impostazioni.','Usa come schermata iniziale'];
  chiudi();PA=n;aperto='passo';$('pas').innerHTML='<h1>'+P[0]+'</h1><p>'+P[1]+'</p><b>'+P[2]+'</b><u>Indietro: torna alle impostazioni</u>';show('pas',1)}
 function passoOk(){var n=PA,k=0;chiudi();if(n===3){if(!NAT.casa||!NAT.casa(true))toast('Questo box non lo permette');return}
  if(!NAT.chiediPermesso())return mostraPasso(3);clearInterval(paT);paT=setInterval(function(){var a=NAT.avvio();if(a===1){clearInterval(paT);toast('Fatto. Alla prossima accensione TV Italia si apre da sola',9000)}else if(++k>150)clearInterval(paT)},2000)}
@@ -410,33 +413,37 @@ var instE=0;
 function appVecchia(){return !!(window.NAT&&NAT.installa&&NAT.versione&&NAT.versione()<LETTORE)}
 function nomeApp(n){return((n+9)/10).toFixed(1)}
 function lettoreNuovo(){chiudi();instE=0;toast('Scarico l\u2019app. Se Android lo chiede, premi Installa e poi Apri',15000);NAT.installa('https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/main/box/lettore-'+LETTORE+'.apk')}
-/* il browser e' un'app a parte: si scarica dal ramo browser-file e lo installa Android, che chiede sempre conferma */
-var BROW={v:4,u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/browser-file/4/browser-',s:'arm64-v8a:c862b85e99bb10a2b50488df8ed9ef8c146aeaca3811be227c7dc2735904038d:135493786:2,armeabi-v7a:f55e9e41d65d1d989eb6bfbffc430a14890886ce754d47571585d7e2498292ab:131322788:2'},broN=-1,broT='';
+/* solo nella TV Italia vecchia: installa quella nuova. Prima va tolto il browser vecchio, che per Android ha lo stesso nome e un'altra chiave */
+var broN=-1,broT='';
 function conBrowser(){return !!(window.NAT&&NAT.browser&&NAT.browserInstalla)}
-function browserOk(){if(NAT.browser()>=BROW.v){chiudi();if(!NAT.browserApri())toast('Il browser non si apre. Reinstallalo da Impostazioni');return}
- if(broN>=0)return;broN=0;broT='';NAT.browserInstalla(BROW.u,BROW.s)}
-window.NATB=function(n){var x={'-1':'Scaricamento interrotto: controlla la rete e riprova.','-2':'Non c\u2019\u00e8 abbastanza spazio sul box: servono 700 MB liberi.','-3':'Questo box non pu\u00f2 usare il browser.','-4':'Il file \u00e8 arrivato rovinato. Riprova.'};
- if(n>=0&&n<=100)broN=n;else{broN=-1;broT=n===200?'':n===101?'Se Android lo chiede, consenti l\u2019installazione e premi Installa.':x[n]||'Android non l\u2019ha installato (errore '+(n-300)+').';if(n===200)toast('Browser installato: lo apri da Impostazioni');else if(aperto!=='imp')toast(broT,9000)}
+function cedi(){if(window.NEG||!conBrowser()||NAT.browser()<NUOVA||load('ceduto',0))return;save('ceduto',1);if(NAT.avvio&&NAT.casa&&NAT.avvio()===4)NAT.casa(false);if(NAT.impostaAvvio)NAT.impostaAvvio(false)}
+function nuovaOk(){var n=NAT.browser();if(n>=NUOVA){cedi();chiudi();if(!NAT.browserApri())toast('Non si apre: cercala tra le app del box, si chiama TV Italia');return}
+ if(n){chiudi();toast('Nelle impostazioni del box apri App, scegli Prova Adblock e premi Disinstalla. Poi torna qui.',15000);if(NAT.altreApp)setTimeout(function(){NAT.altreApp()},6000);return}
+ if(broN>=0)return;broN=0;broT='';NAT.browserInstalla(NUOV.u,NUOV.s)}
+window.NATB=function(n){var x={'-1':'Scaricamento interrotto: controlla la rete e riprova.','-2':'Non c\u2019\u00e8 abbastanza spazio sul box: servono 700 MB liberi.','-3':'Questo box ha un Android troppo vecchio.','-4':'Il file \u00e8 arrivato rovinato. Riprova.',303:'Installazione annullata. Premi Installa per riprovare.'};
+ if(n>=0&&n<=100)broN=n;else{broN=-1;broT=n===200?'':n===101?'Se Android lo chiede, premi Installa.':x[n]||'Android non l\u2019ha installata (errore '+(n-300)+').';if(n===200)toast('TV Italia nuova installata: premi Apri',9000);else if(aperto!=='imp')toast(broT,9000)}
  if(aperto==='imp')disImp()};
+function righeVecchia(riga){var n=NAT.browser(),si=n>=NUOVA;
+ riga('apk','TV Italia nuova',broN>=0?'Scarico\u2026 '+broN+'%.':si?'\u00c8 sul box. Da adesso usa quella.':n?'Con Telecamere e YouTube. Prima va tolto il browser vecchio (Prova Adblock).':broT||'Con Telecamere, YouTube e browser. Questa resta finch\u00e9 non la togli tu.',broN>=0?'':si?'Apri':n?'Come si fa':'Installa',nuovaOk);
+ if(n&&!si)riga('brw','Browser con adblock','Gi\u00e0 sul box. Per navigare su internet dalla TV.','Apri',function(){chiudi();if(!NAT.browserApri())toast('Il browser non si apre')})}
 /* App per il box: una schermata a parte sotto Impostazioni. Sono app separate dalla TV: chi non le vuole non vede niente.
-   Le installa Negozio, che c'e' dall'app del box 12; prima, da qui si gestisce solo il browser */
+   Le installa Negozio, che c'e' solo nella TV Italia nuova */
 var RAMO='https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/',
- APPB=[{k:'brw',p:'it.provaadblock.app',v:BROW.v,t:'Browser con adblock',d:'Per navigare su internet dalla TV.',mb:130,u:BROW.u,s:BROW.s},
+ APPB=[{k:'brw',p:'it.tvitalia.surfing',v:4,t:'Browser con adblock',d:'Per navigare su internet dalla TV.',mb:130,u:RAMO+'app-box/browser-4/',s:'arm64-v8a:c238d2fa9c1019942e2ec3585b0a877bef66ba9ba4d95988832b48da567ff63f:135506761:2,armeabi-v7a:cce51baa03a7758b8d755a986fd56b3a2a5d812a2a338d2a600c739d3ce4ced0:131337063:2'},
   {k:'cam',p:'it.tvitalia.telecamere',v:1,t:'Telecamere',d:'Le telecamere di casa e le registrazioni.',mb:1,u:RAMO+'app-box/telecamere-1/',s:'tutti:a00a1c73387cfa6f3b87799d88c914a8d8df6b33fea66e678b0c84cd01e9fa10:66113:1'},
   {k:'yt',p:'it.tvitalia.youtube',v:1,t:'YouTube',d:'YouTube fatto per il telecomando.',mb:1,u:RAMO+'app-box/youtube-1/',s:'tutti:a66f1257726f4f776974989e186dbd786b042d7e20a8e0ce3d5bc8192e11d807:33345:1'}],
  appN={},appT={},zona='';
-function appErr(a,n){return n===101?'Se Android lo chiede, premi Installa.':n===102?'Consenti a TV Italia Box di installare app, torna qui e premi di nuovo Installa. Il file \u00e8 gi\u00e0 scaricato.':n===-1?'Scaricamento interrotto: premi Installa e riparte da dov\u2019era.':n===-2?'Non c\u2019\u00e8 abbastanza spazio sul box.':n===-3?'Questo box non pu\u00f2 usare questa app.':n===-4?'Il file \u00e8 arrivato rovinato. Riprova.':n===303?'Installazione annullata. Il file resta sul box: puoi riprovare senza riscaricarlo.':'Android non l\u2019ha installata (errore '+(n-300)+').'}
+function appErr(a,n){return n===101?'Se Android lo chiede, premi Installa.':n===102?'Consenti a '+ANDR+' di installare app, torna qui e premi di nuovo Installa. Il file \u00e8 gi\u00e0 scaricato.':n===-1?'Scaricamento interrotto: premi Installa e riparte da dov\u2019era.':n===-2?'Non c\u2019\u00e8 abbastanza spazio sul box.':n===-3?'Questo box non pu\u00f2 usare questa app.':n===-4?'Il file \u00e8 arrivato rovinato. Riprova.':n===303?'Installazione annullata. Il file resta sul box: puoi riprovare senza riscaricarlo.':'Android non l\u2019ha installata (errore '+(n-300)+').'}
 window.NATA=function(p,n){var i,a;for(i=0;i<APPB.length;i++)if(APPB[i].p===p)a=APPB[i];if(!a)return;
  if(n>=0&&n<=100)appN[p]=n;else{delete appN[p];appT[p]=n===200?'':appErr(a,n);if(aperto!=='imp'||zona!=='app')toast(n===200?a.t+': fatto. Si apre da Impostazioni, App per il box':a.t+'. '+appT[p],9000)}
  if(aperto==='imp')disImp()};
 function appOk(a){return function(){var v=NEG.versione(a.p),k;if(v>=a.v){chiudi();if(!NEG.apri(a.p))toast('Non si apre. Riprova tra poco');return}
  for(k in appN)if(k!==a.p)return toast('Aspetta che finisca l\u2019altra app');if(appN[a.p]!==undefined)return;appN[a.p]=0;appT[a.p]='';NEG.installa(a.p,a.u,a.s)}}
-function righeApp(riga){var i,nv;
- if(!window.NEG){nv=NAT.browser();riga('brw','Browser con adblock',broN>=0?'Scarico\u2026 '+broN+'%. Puoi tornare a guardare la TV.':broT&&nv<BROW.v?broT:nv>=BROW.v?'Installato. Per navigare su internet dalla TV.':nv?'C\u2019\u00e8 una versione nuova.':'Per navigare su internet dalla TV. Scarica circa 130 MB.',broN>=0?'':nv>=BROW.v?'Apri':nv?'Aggiorna':'Installa',browserOk);
-  return riga('apk','Telecamere e YouTube','Prima serve l\u2019app del box nuova. Installala, riapri TV Italia e torna qui.','Aggiorna',lettoreNuovo)}
+function righeApp(riga){var i;
  for(i=0;i<APPB.length;i++)(function(a){var v=NEG.versione(a.p),n=appN[a.p];riga(a.k,a.t,n!==undefined?'Scarico\u2026 '+n+'%. Puoi tornare a guardare la TV.':appT[a.p]&&v<a.v?appT[a.p]:v>=a.v?'Gi\u00e0 sul box. '+a.d:v?'C\u2019\u00e8 una versione nuova.':a.d+(a.mb>9?' Scarica circa '+a.mb+' MB.':''),n!==undefined?'':v>=a.v?'Apri':v?'Aggiorna':'Installa',appOk(a))})(APPB[i])}
 /* qualcosa da sistemare: un puntino sulla voce Impostazioni, nient'altro */
-function daFare(){var a=window.NAT&&NAT.avvio?NAT.avvio():0;return appVecchia()||a===2||a===3}
+function daFare(){var a=window.NAT&&NAT.avvio?NAT.avvio():0;return appVecchia()||a===2||a===3||!window.NEG&&conBrowser()&&NAT.browser()<NUOVA}
+setTimeout(cedi,3000);
 window.NATI=function(n){if(n>0){instE=n;toast('App non installata (errore '+n+'). Quella di prima continua a funzionare')}};
 /* quando questo apparecchio ha preso la versione che sta usando */
 function quando(){var t=load('versd',0),d=ita(t);return t?', aggiornata il '+d.getUTCDate()+' '+'gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre'.split(',')[d.getUTCMonth()]+' alle '+hm(t):''}
@@ -467,7 +474,7 @@ function aggiornaTutto(){if(agg)return;agg=1;toast('Controllo gli aggiornamenti\
 /* ---- sottotitoli, audio e qualita': un pannello in basso a colonne, cosi' il video resta visibile e ogni scelta si vede subito.
    Destra e sinistra cambiano colonna, su e giu' la voce. Rete, accensione e aggiornamenti stanno nella schermata Impostazioni ---- */
 var OC=[],oc=0,or=0,dett=false,grS=+load('subg',0)||0,camS=0,camT=0,GRN=['normale','grande','molto grande'];
-var OI={cam:'<rect x="3" y="7" width="12.500" height="10" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/><circle cx="9" cy="12" r="2"/>',yt:'<rect x="2.500" y="5.500" width="19" height="13" rx="4"/><path d="M10 9.200v5.600l5-2.800z"/>',brw:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
+var OI={via:'<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',cam:'<rect x="3" y="7" width="12.500" height="10" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/><circle cx="9" cy="12" r="2"/>',yt:'<rect x="2.500" y="5.500" width="19" height="13" rx="4"/><path d="M10 9.200v5.600l5-2.800z"/>',brw:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
  rete:'<path d="M8.500 15.500a5 5 0 0 1 7 0M5.500 12a9 9 0 0 1 13 0M2.500 8.600a13.400 13.400 0 0 1 19 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',acc:'<path d="M12 3.500v8"/><path d="M7 6.500a7.500 7.500 0 1 0 10 0"/>',agg:'<path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/>',app:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',apk:'<path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500"/><path d="M4 17v2.500h16V17"/>',can:'<rect x="3" y="6" width="18" height="12" rx="2.500"/><path d="M8.500 21h7M8 2.800l4 3.200 4-3.200"/>',gui:'<rect x="3.500" y="4.500" width="17" height="15.500" rx="2.500"/><path d="M3.500 9.500h17M9 9.500V20M9 14.700h11.500"/>',fav:'<path d="M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',imp:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>'};
 function oIc(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+OI[k]+'</svg>'}
 /* sopra il pannello e la barra i sottotitoli si alzano, per non finirci sotto */
@@ -506,8 +513,10 @@ function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia(),nv;
   if(a===4)riga('app','Altre app del box','Per aprire le altre app installate.','Apri',function(){NAT.altreApp()})}
  else if(!window.NAT)riga('acc','Apri TV Italia quando accendi la TV','Si attiva dalla TV: Impostazioni, Sistema, Impostazioni avanzate, Esecuzione automatica ultima applicazione.');
  riga('agg','Aggiornamenti',agg?'Controllo in corso\u2026':'Versione '+(window.TVI_V||'')+quando()+'. Si aggiorna da sola.','Controlla ora',aggiornaTutto);
- if(window.NAT&&NAT.installa&&NAT.versione){nv=NAT.versione();riga('apk','App del box (APK)',instE?'Android non l\u2019ha installata (errore '+instE+'). La TV continua a funzionare con la '+nomeApp(nv)+'.':av?'C\u2019\u00e8 la '+nomeApp(LETTORE)+', tu hai la '+nomeApp(nv)+'. Installala quando vuoi: la TV si ferma un minuto.':'Hai la '+nomeApp(nv)+', l\u2019ultima. Puoi reinstallarla se qualcosa non va.',av?'Installa':'Reinstalla',lettoreNuovo);R[R.length-1].da=av}
- if(conBrowser())riga('app','App per il box','Browser, telecamere e YouTube. Sono a parte dalla TV: installi solo quelle che ti servono.','Apri',function(){apriImp('app')});
+ if(window.NAT&&NAT.installa&&NAT.versione&&(window.NEG||!conBrowser())){nv=NAT.versione();riga('apk','App del box (APK)',instE?'Android non l\u2019ha installata (errore '+instE+'). La TV continua a funzionare con la '+nomeApp(nv)+'.':av?'C\u2019\u00e8 la '+nomeApp(LETTORE)+', tu hai la '+nomeApp(nv)+'. Installala quando vuoi: la TV si ferma un minuto.':'Hai la '+nomeApp(nv)+', l\u2019ultima. Puoi reinstallarla se qualcosa non va.',av?'Installa':'Reinstalla',lettoreNuovo);R[R.length-1].da=av}
+ if(!window.NEG&&conBrowser())righeVecchia(riga);
+ if(window.NEG)riga('app','App per il box','Browser, telecamere e YouTube. Sono a parte dalla TV: installi solo quelle che ti servono.','Apri',function(){apriImp('app')});
+ if(window.NEG&&NEG.versione('it.tvitalia.box'))riga('via','Togli la TV Italia vecchia','Si chiama TV Italia Box. Toglila quando qui funziona tutto.','Togli',function(){NEG.togli()});
  riga('info','Dettagli tecnici',dett?(guidaE?'Guida TV: '+guidaE:guidaB?'Guida TV presa alle '+hm(guidaB):'Guida TV in arrivo')+'. Interruzioni '+blocchi+', cambi di qualit\u00e0 '+cambi+(h&&h.bandwidthEstimate?', rete '+(h.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':'')+(window.NAT&&NAT.box?'. '+NAT.box():''):'Servono solo se qualcosa non va.',dett?'Nascondi':'Mostra',function(){dett=!dett});
  return R}
 function apriImp(z){chiudi();zona=z==='app'?z:'';aperto='imp';dett=false;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}

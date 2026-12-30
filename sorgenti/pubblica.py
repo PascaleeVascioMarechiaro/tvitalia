@@ -38,6 +38,7 @@ def pagina(p,v):
         subprocess.run([sys.executable,Q+'/box/pagina.py'],check=True); x=unisci(Q+'/box/assets/tv')
     assert x.count('/*@RADIO@*/[]')==1,p; x=x.replace('/*@RADIO@*/[]',json.dumps(json.load(open(Q+'/radio.json',encoding='utf8')),ensure_ascii=False,separators=(',',':')))
     assert x.count('/*@ZONE@*/{}')==1,p; x=x.replace('/*@ZONE@*/{}',json.dumps(json.load(open(Q+'/zone.json',encoding='utf8')),ensure_ascii=False,separators=(',',':')))
+    n=Q+'/box/nuova.txt'; x=x.replace('@NUOVA@',L(n).strip() if os.path.exists(n) else '')  # impronta dell'APK di TV Italia nuova, per chi ha ancora la vecchia
     i=x.rindex('</script>'); x=x[:i]+'\nwindow.TVI_VIVA=true;window.TVI_V=%d;\n'%v+x[i:]
     return x
 def testo(x): return json.dumps(x,ensure_ascii=False).replace('</','<\\/').replace('<!--','<\\u0021--').replace('\u2028','\\u2028').replace('\u2029','\\u2029')

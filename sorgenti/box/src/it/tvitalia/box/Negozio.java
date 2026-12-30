@@ -31,7 +31,7 @@ import java.util.List;
  */
 class Negozio extends BroadcastReceiver {
     private static final String PACCHI = "https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/", FATTO = "it.tvitalia.box.APP";
-    private static final List<String> APP = Arrays.asList("it.provaadblock.app", "it.tvitalia.telecamere", "it.tvitalia.youtube");
+    private static final List<String> APP = Arrays.asList("it.tvitalia.surfing", "it.tvitalia.telecamere", "it.tvitalia.youtube");
     private final Activity a; private final WebView web; private volatile String corso; private static Negozio ora;
 
     Negozio(Activity x, WebView w) {
@@ -49,6 +49,8 @@ class Negozio extends BroadcastReceiver {
         Intent i = a.getPackageManager().getLeanbackLaunchIntentForPackage(p); if (i == null) i = a.getPackageManager().getLaunchIntentForPackage(p);
         try { a.startActivity(i); return true; } catch (Exception e) { return false; }
     }
+    /** Chiede ad Android di togliere la TV Italia vecchia. */
+    @JavascriptInterface public void togli() { try { a.startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:it.tvitalia.box"))); } catch (Exception e) { /* si toglie dalle impostazioni del box */ } }
     /** quali = "abi:impronta:byte:parti,..." (abi "tutti" se il file e' uno solo per ogni box); file = base + abi + ".1", ".2"... */
     @JavascriptInterface public synchronized void installa(final String p, final String base, final String quali) {
         if (corso != null || !APP.contains(p) || !base.startsWith(PACCHI) || base.contains("..")) return;
