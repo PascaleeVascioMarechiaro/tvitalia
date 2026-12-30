@@ -489,13 +489,13 @@ function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia(),nv;
  else if(!window.NAT)riga('acc','Apri TV Italia quando accendi la TV','Si attiva dalla TV: Impostazioni, Sistema, Impostazioni avanzate, Esecuzione automatica ultima applicazione.');
  riga('agg','Aggiornamenti',agg?'Controllo in corso\u2026':'Versione '+(window.TVI_V||'')+quando()+'. Si aggiorna da sola.','Controlla ora',aggiornaTutto);
  if(window.NAT&&NAT.installa&&NAT.versione){nv=NAT.versione();riga('apk','App del box (APK)',instE?'Android non l\u2019ha installata (errore '+instE+'). La TV continua a funzionare con la '+nomeApp(nv)+'.':av?'C\u2019\u00e8 la '+nomeApp(LETTORE)+', tu hai la '+nomeApp(nv)+'. Installala quando vuoi: la TV si ferma un minuto.':'Hai la '+nomeApp(nv)+', l\u2019ultima. Puoi reinstallarla se qualcosa non va.',av?'Installa':'Reinstalla',lettoreNuovo);R[R.length-1].da=av}
- if(conBrowser()){nv=NAT.browser();riga('brw','Browser con adblock',broN>=0?'Scarico\u2026 '+broN+'%. Puoi tornare a guardare la TV.':broT&&nv<BROW.v?broT:nv>=BROW.v?'Installato. Per navigare su internet dalla TV.':nv?'C\u2019\u00e8 una versione nuova.':'Per navigare su internet dalla TV. Scarica circa 125 MB.',broN>=0?'':nv>=BROW.v?'Apri':nv?'Aggiorna':'Installa',browserOk)}
+ if(conBrowser()){nv=NAT.browser();riga('brw','Browser con adblock',broN>=0?'Scarico\u2026 '+broN+'%. Puoi tornare a guardare la TV.':broT&&nv<BROW.v?broT:nv>=BROW.v?'Installato. Per navigare su internet dalla TV.':nv?'C\u2019\u00e8 una versione nuova.':'Per navigare su internet dalla TV. Scarica circa 130 MB.',broN>=0?'':nv>=BROW.v?'Apri':nv?'Aggiorna':'Installa',browserOk)}
  riga('info','Dettagli tecnici',dett?(guidaE?'Guida TV: '+guidaE:guidaB?'Guida TV presa alle '+hm(guidaB):'Guida TV in arrivo')+'. Interruzioni '+blocchi+', cambi di qualit\u00e0 '+cambi+(h&&h.bandwidthEstimate?', rete '+(h.bandwidthEstimate/1e6).toFixed(1)+' Mb/s':'')+(window.NAT&&NAT.box?'. '+NAT.box():''):'Servono solo se qualcosa non va.',dett?'Nascondi':'Mostra',function(){dett=!dett});
  return R}
 function apriImp(){chiudi();aperto='imp';dett=false;IL=righeImp();ir=0;while(ir<IL.length-1&&!IL[ir].fa)ir++;disImp();show('imp',1)}
 function disImp(){var i,x,H='<h1>Impostazioni</h1>';IL=righeImp();ir=Math.min(ir,IL.length-1);
  for(i=0;i<IL.length;i++){x=IL[i];H+='<div class="im'+(i===ir?' f':'')+(x.fa?'':' no')+'" data-i="'+i+'">'+oIc(x.k)+(x.da?'<q></q>':'')+(x.fa?'<em'+(x.on===undefined||x.b?'':' class="sw'+(x.on?' on':'')+'"')+'>'+(x.on===undefined||x.b?x.b:'<s></s>')+'</em>':'')+'<b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>'}
- $('imp').innerHTML=H+'<p>Indietro: torna alla TV</p>'}
+ $('imp').innerHTML=H+(IL.length>6?'':'<p>Indietro: torna alla TV</p>');$('imp').className=IL.length>6?'fi':''}
 function muoviImp(d){var n=ir;do n+=d;while(IL[n]&&!IL[n].fa);if(IL[n]){ir=n;disImp()}}
 function okImp(){var x=IL[ir];if(!x||!x.fa)return;x.fa();if(aperto==='imp'){disImp();setTimeout(function(){if(aperto==='imp')disImp()},250)}}
 

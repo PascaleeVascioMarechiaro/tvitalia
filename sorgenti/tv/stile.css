@@ -72,6 +72,8 @@ q{position:absolute;width:20px;height:20px;border-radius:10px;background:#ff9f7a
 #bar.me:before{background:-webkit-linear-gradient(bottom,#0a2a25 0,rgba(10,42,37,.96) 42%,rgba(10,42,37,0) 62%);background:linear-gradient(to top,#0a2a25 0,rgba(10,42,37,.96) 42%,rgba(10,42,37,0) 62%)}
 #sub.me{bottom:510px;z-index:2}
 
+.fi .im{min-height:118px;padding-top:12px;padding-bottom:12px}.fi .im svg{top:29px}.fi .im em{top:31px}
+
 /* spostarsi nella diretta */
 #td{position:absolute;left:80px;top:752px;font-weight:300;font-size:116px;line-height:130px;letter-spacing:-2px;color:#dcbf82}
 #tt{position:absolute;right:80px;top:772px;width:1100px;text-align:right;font-size:44px;line-height:56px;font-weight:600}
