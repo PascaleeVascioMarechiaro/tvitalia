@@ -3,7 +3,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#000;color:#f3f1
 #v{position:absolute;left:0;top:0;width:1920px;height:1080px}
 #v{background:#000}
 b,h1{font-weight:600}i{font-style:normal}
-#pan,#gui,#bar,#msg,#num,#toast,#opz,#sub,#tmp,#gv,#pas,#net,#imp{position:absolute;display:none}
+#pan,#gui,#bar,#msg,#num,#toast,#opz,#sub,#tmp,#gv,#pas,#net,#imp,#siti,#avv{position:absolute;display:none}
 /* i menu non stanno in scatole: il video sfuma nel verde */
 #pan,#gui,#opz,#bar,#msg,#tmp,#gv{left:0;top:0;width:1920px;height:1080px;z-index:1}
 #pan:before,#gui:before,#opz:before,#bar:before,#msg:before,#tmp:before,#gv:before{content:"";position:absolute;left:-64px;top:-36px;width:2048px;height:1152px;z-index:-1}
@@ -104,6 +104,18 @@ q{position:absolute;width:20px;height:20px;border-radius:10px;background:#ff9f7a
 .im .sw{width:104px;border-radius:28px;background:rgba(243,241,231,.24)}.im .sw s{position:absolute;left:6px;top:6px;width:44px;height:44px;border-radius:22px;background:#f3f1e7}.im .sw.on{background:#dcbf82}.im .sw.on s{left:54px;background:#0a2a25}
 .im.f{background:#f3f1e7;color:#0a2a25}.im.f span{color:#3f5f57}.im.f svg,.im.f em{color:#0a2a25;font-weight:600}.im.f .sw{background:#9fb3ac}.im.f .sw.on{background:#0a2a25}.im.f .sw.on s{background:#dcbf82}
 #imp p{position:absolute;left:200px;bottom:76px;font-size:34px;line-height:52px;color:#a9c3ba}
+
+/* siti */
+#siti{left:-64px;top:-36px;width:2048px;height:1152px;z-index:3;background:#0a2a25}
+#siti h1{position:absolute;left:200px;top:84px;font-size:76px;line-height:92px;font-weight:600}
+#sl{position:absolute;left:164px;top:204px;width:1100px;height:812px;overflow:hidden}#sm{position:absolute;left:0;top:0;width:1100px}
+#siti h2{height:62px;padding-left:36px;font-size:34px;line-height:46px;font-weight:400;color:#dcbf82}.sr+h2{margin-top:30px}
+.sr{height:112px;padding:11px 36px 0;border-radius:28px}.sr b,.sr span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sr b{font-size:42px;line-height:48px;font-weight:600}.sr span{font-size:32px;line-height:40px;color:#c3d5ce}
+.sr.f{background:#f3f1e7;color:#0a2a25}.sr.f span{color:#3f5f57}
+#sq{position:absolute;left:1370px;top:204px;width:500px}#sqr{width:440px;height:440px;border-radius:28px;overflow:hidden;background:#fff}#sqr svg{display:block;width:440px;height:440px}
+#sq b{display:block;margin-top:30px;font-size:42px;line-height:50px}#sq span,#sq em,#sq i{display:block;margin-top:10px;font-size:32px;line-height:42px;font-style:normal;color:#c3d5ce}#sq i{color:#dcbf82}#sq em{color:#ffb09c}
+#siti p{position:absolute;left:200px;bottom:56px;font-size:34px;line-height:52px;color:#a9c3ba}
+#avv{right:20px;top:20px;max-width:640px;padding:22px 34px 24px;border-radius:28px;background:rgba(10,42,37,.95);z-index:2}#avv span,#avv i{display:block;font-size:32px;line-height:42px;color:#c3d5ce}#avv b{display:block;font-size:42px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#avv i{color:#dcbf82}
 
 #msg{padding:300px 260px 0;text-align:center;font-size:54px;line-height:76px;font-weight:200}
 #num{right:72px;top:48px;font-weight:200;font-size:200px;line-height:200px;padding:6px 48px 18px;border-radius:32px;background:rgba(10,42,37,.94);color:#dcbf82;z-index:3}

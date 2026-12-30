@@ -35,7 +35,7 @@ class Negozio extends BroadcastReceiver {
     private final Activity a; private final WebView web; private volatile String corso; private static Negozio ora;
 
     Negozio(Activity x, WebView w) {
-        a = x; web = w; IntentFilter f = new IntentFilter(FATTO); Context c = a.getApplicationContext();
+        a = x; web = w; w.addJavascriptInterface(new it.tvitalia.siti.Pagina(x, w), "SITI"); IntentFilter f = new IntentFilter(FATTO); Context c = a.getApplicationContext();
         // uno solo alla volta: se l'app si ricrea, quello di prima smette di ascoltare
         if (ora != null) try { c.unregisterReceiver(ora); } catch (RuntimeException e) { /* gia' tolto */ }
         ora = this; if (Build.VERSION.SDK_INT >= 33) c.registerReceiver(this, f, 4 /* RECEIVER_NOT_EXPORTED */); else c.registerReceiver(this, f);
@@ -47,6 +47,8 @@ class Negozio extends BroadcastReceiver {
     @JavascriptInterface public boolean apri(String p) {
         if (!APP.contains(p)) return false;
         Intent i = a.getPackageManager().getLeanbackLaunchIntentForPackage(p); if (i == null) i = a.getPackageManager().getLaunchIntentForPackage(p);
+        // il browser completo legge lo stesso foglio di siti
+        if (i != null && p.equals(APP.get(0))) i.putExtra("lista", it.tvitalia.siti.Lista.fonte(a));
         try { a.startActivity(i); return true; } catch (Exception e) { return false; }
     }
     /** Chiede ad Android di togliere la TV Italia vecchia. */

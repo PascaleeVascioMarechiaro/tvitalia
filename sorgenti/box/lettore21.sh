@@ -1,5 +1,5 @@
 #!/bin/bash
-# Costruisce TV Italia nuova (21, 3.0) dal lettore 11 gia' provato: aggiunge Negozio e cambia il nome per Android.
+# Costruisce TV Italia nuova (dalla 21, 3.0) dal lettore 11 gia' provato: aggiunge Negozio, la pagina Siti col suo browser, e cambia il nome per Android.
 # uso: box21.sh <versione pagina base> <uscita>
 set -e; unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS; . /home/claude/env.sh
 R=/home/claude/tvitalia; W=/home/claude/smali; U=$(realpath -m "$2"); cd $W; CP=$(ls ../lib/*.jar | grep -v android-all | tr '\n' ':'); T=$(mktemp -d)
@@ -22,7 +22,7 @@ s=s.replace(a,a+'''
 open(p,'w').write(s)
 P
 java -cp $CP org.jf.smali.Main a -a 34 $T/s -o $T/uno.dex
-mkdir -p $T/c $T/as/tv $T/z; javac -nowarn -encoding UTF-8 --release 8 -cp $ANDROID -d $T/c $R/sorgenti/box/src/it/tvitalia/box/Negozio.java 2>&1 | grep -E error -A3 || true
+mkdir -p $T/c $T/as/tv $T/as/siti $T/z; cp $R/sorgenti/box/assets/siti/dentro.js $T/as/siti/; javac -nowarn -encoding UTF-8 --release 8 -cp $ANDROID -d $T/c $R/sorgenti/box/src/it/tvitalia/box/Negozio.java $(find $R/sorgenti/box/src/it/tvitalia/siti $R/sorgenti/box/src/io $R/sorgenti/box/src/org -name '*.java') 2>&1 | grep -E error -A3 || true
 (cd $T/c && jar cf $T/n.jar .); dalvik-exchange --dex --min-sdk-version=21 --output=$T/due.dex $T/n.jar
 cp $R/sorgenti/box/assets/*.pem $T/as/; cp /tmp/tvi/box.html $T/as/tv/index.html; cp $R/sorgenti/box/assets/tv/guida-worker.js $R/sorgenti/box/assets/tv/pako.js $T/as/tv/
 aapt package -f --rename-manifest-package it.provaadblock.app -M $R/sorgenti/box/AndroidManifest.xml -S $R/sorgenti/box/res -A $T/as -I $ANDROID -F $T/a.apk

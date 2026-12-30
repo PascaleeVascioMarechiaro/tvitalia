@@ -399,8 +399,8 @@ setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
 /* TV Italia nuova (dalla 21, cioe' 3.0): stesso programma ma un'altra app per Android, con la chiave in /chiavi del progetto. Per Android si chiama it.provaadblock.app,
    il nome che aveva il primo browser, perche' il lettore 11 sa installare solo quello. Solo la nuova ha NEG */
-var LETTORE=window.NEG||!window.NAT?21:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
- NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-21/',s:'@NUOVA@'};
+var LETTORE=window.NEG||!window.NAT?22:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
+ NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-22/',s:'@NUOVA@'};
 /* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
 function mostraPasso(n){var P=n===4?['Prima togli il browser vecchio','Premi OK: si aprono le app del box. Trova Prova Adblock, tieni premuto OK sulla sua icona e scegli Disinstalla. Se non c\u2019\u00e8, passa da Impostazioni del box, App, Prova Adblock. Poi riapri TV Italia Box: l\u2019installazione parte da l\u00ec.','Vai alle app del box']:n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli '+ANDR+' e attivalo, poi torna qui con Indietro.','Dai il permesso']:
@@ -479,7 +479,7 @@ function aggiornaTutto(){if(agg)return;agg=1;toast('Controllo gli aggiornamenti\
 /* ---- sottotitoli, audio e qualita': un pannello in basso a colonne, cosi' il video resta visibile e ogni scelta si vede subito.
    Destra e sinistra cambiano colonna, su e giu' la voce. Rete, accensione e aggiornamenti stanno nella schermata Impostazioni ---- */
 var OC=[],oc=0,or=0,dett=false,grS=+load('subg',0)||0,camS=0,camT=0,GRN=['normale','grande','molto grande'];
-var OI={via:'<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',cam:'<rect x="3" y="7" width="12.500" height="10" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/><circle cx="9" cy="12" r="2"/>',yt:'<rect x="2.500" y="5.500" width="19" height="13" rx="4"/><path d="M10 9.200v5.600l5-2.800z"/>',brw:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
+var OI={siti:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M6 6.500h.01M8.500 6.500h.01"/><path d="M10.500 12v5l4-2.500z"/>',via:'<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',cam:'<rect x="3" y="7" width="12.500" height="10" rx="2.500"/><path d="M15.500 11l5.500-3v8l-5.500-3z"/><circle cx="9" cy="12" r="2"/>',yt:'<rect x="2.500" y="5.500" width="19" height="13" rx="4"/><path d="M10 9.200v5.600l5-2.800z"/>',brw:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',sub:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 14h4M14 14h3M7 10.5h2M12 10.5h5"/>',aud:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',qua:'<rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M9 20.500h6"/>',riv:'<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4.500v4.200h4.200M12 8v4.400l3 1.800"/>',
  rete:'<path d="M8.500 15.500a5 5 0 0 1 7 0M5.500 12a9 9 0 0 1 13 0M2.500 8.600a13.400 13.400 0 0 1 19 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/>',acc:'<path d="M12 3.500v8"/><path d="M7 6.500a7.500 7.500 0 1 0 10 0"/>',agg:'<path d="M20 12a8 8 0 1 1-2.600-5.900"/><path d="M20 4.500v4.200h-4.200"/>',app:'<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',apk:'<path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500"/><path d="M4 17v2.500h16V17"/>',can:'<rect x="3" y="6" width="18" height="12" rx="2.500"/><path d="M8.500 21h7M8 2.800l4 3.200 4-3.200"/>',gui:'<rect x="3.500" y="4.500" width="17" height="15.500" rx="2.500"/><path d="M3.500 9.500h17M9 9.500V20M9 14.700h11.500"/>',fav:'<path d="M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',imp:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',info:'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>'};
 function oIc(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+OI[k]+'</svg>'}
 /* sopra il pannello e la barra i sottotitoli si alzano, per non finirci sotto */
@@ -534,7 +534,7 @@ function okImp(){var x=IL[ir];if(!x||!x.fa)return;x.fa();if(aperto==='imp'){disI
 /* ---- schermo ---- */
 var mondoE=0,aperto='',col='li',gi=0,sel=0,L=[],barT=0,tT=0,gs=0;
 function toast(s,ms){$('toast').innerHTML=esc(s);show('toast',1);clearTimeout(tT);tT=setTimeout(function(){show('toast',0)},ms||5000)}
-function chiudi(){aperto='';MM=false;show('pan',0);show('gui',0);show('gv',0);show('opz',0);show('tmp',0);show('bar',0);show('pas',0);show('net',0);show('imp',0);NV='';clearTimeout(barT);subPosto()}
+function chiudi(){aperto='';MM=false;show('pan',0);show('gui',0);show('gv',0);show('opz',0);show('tmp',0);show('bar',0);show('pas',0);show('net',0);show('imp',0);show('siti',0);NV='';clearTimeout(barT);subPosto()}
 var fpsN=0,fpsT=0;
 /* risoluzione dal video, fps contati nei pezzi ricevuti (o dichiarati dal canale), velocita' dichiarata */
 function qualita(){var o=[],l=null,f=0;try{if(motore&&h){l=h.levels&&h.levels[h.currentLevel];if(v.videoHeight)o.push(v.videoWidth+'\u00d7'+v.videoHeight);
@@ -551,7 +551,7 @@ function apriBarra(){if(!cur)return;chiudi();aperto='bar';barra();show('bar',1);
 var MM=false,MV=[],mi=0,mH='',mDa=false,MT={riv:'Rivedi',sub:'Sottotitoli',aud:'Audio',qua:'Qualit\u00e0'};
 function vociMenu(){var o=[],K=motore?colonne():[],i;function v(k,t,fa){o.push({k:k,t:t,fa:fa})}
  v('can','Canali',apriPan);v('gui','Guida TV',function(){apriGuida()});for(i=0;i<K.length;i++)(function(k){v(k,MT[k],function(){apriOpz(k)})})(K[i].k);
- v('fav','Preferito',function(){preferito(cur)});v('imp','Impostazioni',function(){apriImp()});return o}
+ if(window.SITI)v('siti','Siti',function(){apriSiti()});v('fav','Preferito',function(){preferito(cur)});v('imp','Impostazioni',function(){apriImp()});return o}
 function disMenu(){var k=MV[mi]&&MV[mi].k,i,H='';MV=vociMenu();for(i=0;i<MV.length;i++)if(MV[i].k===k)mi=i;mi=Math.max(0,Math.min(mi,MV.length-1));
  for(i=0;i<MV.length;i++)H+='<div class="mv'+(i===mi?' f':'')+(MV[i].k==='fav'&&fav[cur.k]?' si':'')+'" data-m="'+i+'">'+oIc(MV[i].k)+(MV[i].k==='imp'&&mDa?'<q></q>':'')+MV[i].t+'</div>';if(H!==mH)$('bm').innerHTML=mH=H}
 function apriMenu(){if(!cur)return apriPan();apriBarra();MM=true;MV=[];mi=0;mDa=daFare();disMenu();barra();subPosto();attesaMenu()}
@@ -609,38 +609,63 @@ function disGui(){var p=prog(cur),h='',i,a,t=Date.now();$('gh').innerHTML=esc(cu
 function preferito(c){if(!c)return;if(fav[c.k])delete fav[c.k];else fav[c.k]=1;save('fav',fav);toast(c.name+(fav[c.k]?' aggiunto ai preferiti':' tolto dai preferiti'));if(aperto==='pan')disegna();if(aperto==='bar')barra()}
 function salta(d){var l=cur&&cur.r?RA:cur&&cur.p?diPaese(cur.p):lista(GRUPPI[gi]),i,n;if(l.indexOf(cur)<0)l=lista('Tutti');if(!l.length)return;i=l.indexOf(cur);for(n=0;n<l.length;n++){i=(i+d+l.length)%l.length;if(!morto(l[i]))break}vai(l[i])}
 
+/* ---- Siti: il foglio Google di chi gestisce la TV, i link mandati dal telefono, quelli salvati qui. Li apre il browser interno ---- */
+var SD={},SL=[],si=0,avvT=0,avvDa=0,AV=null;
+function vociSiti(){var R=[];function gr(g,l,x,s){for(var i=0;l&&i<l.length;i++)(function(y){R.push({g:i?'':g,t:y.n,s:s?s(y):y.u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''),u:y.u,x:x,fa:function(){SITI.apri(y.u,y.n)}})})(l[i])}
+ gr('Mandati dal telefono',(SD.mandati||[]).slice(0,4),1,function(y){return(y.da?'Da '+y.da+', ':'')+giorno(y.d).toLowerCase()+' alle '+hm(y.d)});gr('I tuoi siti',SD.siti);gr('Aggiunti qui',SD.aggiunti,1);gr('Gi\u00e0 pronti',SD.pronti);
+ R.push({g:'Altro',t:'Scrivi un indirizzo',s:'Oppure una parola da cercare',fa:function(){SITI.scrivi()}});
+ R.push({t:'Adblock '+(SD.adblock?'acceso':'spento'),s:SD.adblock?'La pubblicit\u00e0 \u00e8 bloccata. I popup restano bloccati sempre':'I popup restano bloccati lo stesso',fa:function(){SITI.adblock(!SD.adblock);leggiSiti()}});
+ R.push({t:'Scollega i telefoni',s:'Cambia il QR: chi l\u2019ha inquadrato prima non manda pi\u00f9 niente',fa:function(){if(Date.now()-scT>4000){scT=Date.now();return toast('Premi ancora OK per cambiare il QR')}scT=0;SITI.nuovoCodice();leggiSiti();toast('QR nuovo. Inquadralo di nuovo dal telefono')}});return R}
+var scT=0;
+function leggiSiti(){try{SD=JSON.parse(SITI.siti())}catch(e){SD={}}disSiti()}
+function apriSiti(){chiudi();aperto='siti';si=0;leggiSiti();show('siti',1);SITI.rileggi()}
+function disSiti(){var i,x,H='<h1>Siti</h1><div id="sl"><div id="sm">',k=SL[si]&&SL[si].t,y=0,sy=0;SL=vociSiti();si=Math.max(0,Math.min(si,SL.length-1));
+ for(i=0;i<SL.length;i++){x=SL[i];if(x.g){H+='<h2>'+x.g+'</h2>';y+=i?92:62}if(i===si)sy=y;H+='<div class="sr'+(i===si?' f':'')+'" data-s="'+i+'"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>';y+=112}
+ $('siti').innerHTML=H+'</div></div><div id="sq"><div id="sqr">'+(SD.qr||'')+'</div><b>Dal telefono alla TV</b><span>Inquadra il QR con la fotocamera: mandi un sito alla TV anche da fuori casa e colleghi il tuo foglio Google.</span>'+(SD.errore?'<em>'+esc(SD.errore)+'</em>':SD.foglio?'<i>Foglio collegato</i>':'')+'</div><p>'+(SL[si].x?'Tieni premuto OK per toglierlo dalla lista':'Indietro: torna alla TV')+'</p>';
+ var a=812;$('sm').style.top=-Math.max(0,Math.min(sy-300,y-a))+'px'}
+function muoviSiti(d){si=(si+d+SL.length)%SL.length;disSiti()}
+function okSiti(){var x=SL[si];if(x)x.fa()}
+function togliSito(){var x=SL[si];if(!x||!x.x)return;SITI.togli(x.u);leggiSiti();toast('Tolto dalla lista')}
+/* un sito mandato dal telefono: un riquadro piccolo in un angolo, il canale continua. Si apre solo con OK */
+function avviso(){var x;if(!window.SITI)return;try{x=JSON.parse(SITI.avviso()||'null')}catch(e){x=null}if(!x)return avvVia();if(AV&&AV.i===x.i)return;AV=x;avvDa=Date.now();$('avv').innerHTML='<span>'+(x.da?esc(x.da)+' ti manda':'Ti hanno mandato')+'</span><b>'+esc(x.n)+'</b><i>OK: apri. Indietro: dopo</i>';show('avv',1);clearTimeout(avvT);avvT=setTimeout(function(){avvVia(1)},180000)}
+function avvVia(visto){if(!AV)return false;AV=null;clearTimeout(avvT);show('avv',0);if(visto)SITI.visto();return true}
+function avvOk(){if(!AV||aperto&&!(aperto==='bar'&&!MM)||Date.now()-avvDa<800)return false;var x=AV;avvVia(1);chiudi();SITI.apri(x.u,x.n);return true}
+window.NATS=function(){if(aperto==='siti')leggiSiti();avviso()};
+if(window.SITI){setTimeout(avviso,4000);setInterval(function(){if(!document.hidden)SITI.rileggi()},36e5)}
+
 /* ---- telecomando ---- */
 var cifre='',nT=0;
 function cifra(n){cifre=(cifre+n).slice(-3);$('num').innerHTML=cifre;show('num',1);clearTimeout(nT);nT=setTimeout(function(){var n=+cifre,i,c=null;cifre='';show('num',0);
  for(i=0;i<C.length;i++)if(C[i].num===n&&(!c||(spento(c)&&!spento(C[i]))))c=C[i];if(c){chiudi();vai(c)}else toast('Nessun canale con il numero '+n)},1500)}
-function ok(){if(aperto==='pan'){if(col==='gr'){col='li';sel=0;disegna()}else if(L[sel]&&L[sel].paese){paese=L[sel].paese;sel=0;L=[];disegna()}else if(L[sel]){var c=L[sel];chiudi();if(c!==cur||!motore)vai(c);else apriBarra()}}
+function ok(){if(avvOk())return;if(aperto==='siti')okSiti();else if(aperto==='pan'){if(col==='gr'){col='li';sel=0;disegna()}else if(L[sel]&&L[sel].paese){paese=L[sel].paese;sel=0;L=[];disegna()}else if(L[sel]){var c=L[sel];chiudi();if(c!==cur||!motore)vai(c);else apriBarra()}}
  else if(aperto==='guida')okGuida();else if(aperto==='gui')chiudi();else if(aperto==='opz')okOpz();else if(aperto==='imp')okImp();else if(aperto==='tempo')daQui();else if(aperto==='passo')passoOk();else if(aperto==='rete')netOk();else if(aperto==='bar'&&MM)okMenu();else apriMenu()}
 function suPaesi(){var p='p:'+paese,i;paese='';L=lista(GRUPPI[gi]);sel=0;for(i=0;i<L.length;i++)if(L[i].k===p)sel=i;disegna()}
 function muovi(d){if(col==='gr'){paese='';gi=(gi+d+GRUPPI.length)%GRUPPI.length;sel=0;L=[]}else if(L.length)sel=(sel+d+L.length)%L.length;disegna()}
 var chiT=0;
 var okT=0,okGiu=false,okLungo=false;
 document.addEventListener('keydown',function(e){var k=e.keyCode;
- if(k===13){if(!okGiu){okGiu=true;okLungo=false;okT=setTimeout(function(){if(aperto==='rete'||aperto==='opz'||aperto==='imp')return;okLungo=true;var c=aperto==='pan'&&col==='li'?L[sel]:cur;if(!c||!c.paese)preferito(c)},800)}e.preventDefault();return}
+ if(k===13){if(!okGiu){okGiu=true;okLungo=false;okT=setTimeout(function(){if(aperto==='rete'||aperto==='opz'||aperto==='imp')return;okLungo=true;if(aperto==='siti')return togliSito();var c=aperto==='pan'&&col==='li'?L[sel]:cur;if(!c||!c.paese)preferito(c)},800)}e.preventDefault();return}
  if(aperto==='rete'){netTasto(k);e.preventDefault();return}
  if(aperto==='passo'&&k!==10009&&k!==27&&k!==8)return;
  if((k===48||k===96)&&aperto==='imp'){dett=!dett;disImp();if(e.preventDefault)e.preventDefault();return}
  if(k>=48&&k<=57){cifra(k-48);return}
  if(k>=96&&k<=105){cifra(k-96);return}
  var usato=true;
- if(k===38||k===40){var d=k===38?-1:1;if(aperto==='pan')muovi(d);else if(aperto==='guida')muoviGuida(0,d);else if(aperto==='gui'){gs+=d;disGui()}else if(aperto==='opz')muoviOpz(0,d);else if(MM)attesaMenu();else if(aperto==='imp')muoviImp(d);else if(aperto==='tempo'){if(d>0){clearTimeout(tmpT);tmpP=0;inDiretta();riposo()}}else salta(d)}
+ if(k===38||k===40){var d=k===38?-1:1;if(aperto==='pan')muovi(d);else if(aperto==='siti')muoviSiti(d);else if(aperto==='guida')muoviGuida(0,d);else if(aperto==='gui'){gs+=d;disGui()}else if(aperto==='opz')muoviOpz(0,d);else if(MM)attesaMenu();else if(aperto==='imp')muoviImp(d);else if(aperto==='tempo'){if(d>0){clearTimeout(tmpT);tmpP=0;inDiretta();riposo()}}else salta(d)}
  else if((k===427||k===428)&&aperto==='guida'){gv.r=Math.max(0,Math.min(GC.length-1,gv.r+(k===427?GR:-GR)));disGuida()}
  else if(k===427)salta(1);else if(k===428)salta(-1);
  else if(MM&&(k===37||k===39))muoviMenu(k===37?-1:1);
  else if(aperto==='guida'&&(k===37||k===39))muoviGuida(k===37?-1:1,0);
  else if(aperto==='tempo'&&(k===37||k===39))passoTempo(k===37?-1:1);
+ else if(aperto==='siti'&&(k===37||k===39));
  else if(aperto==='opz'&&(k===37||k===39))muoviOpz(k===37?-1:1,0);else if(aperto==='imp'&&(k===37||k===39));
  else if(k===37){if(aperto==='pan'){if(col==='li'&&dentro())suPaesi();else{col='gr';disegna()}}else if(aperto==='gui')chiudi();else apriPan()}
  else if(k===39){if(aperto==='pan'){if(col==='gr'){col='li';disegna()}else if(L[sel]&&L[sel].paese)ok();else if(L[sel])apriGuida(1);else chiudi()}else if(aperto!=='gui')apriGuida()}
  else if(k===10073)apriPan();else if(k===457)apriBarra();else if(k===458)aperto==='guida'?chiudi():apriGuida(aperto==='pan'&&L[sel]&&!L[sel].paese);
- else if(k===404||k===10135)aperto==='opz'||aperto==='imp'||MM?chiudi():apriMenu();
+ else if(k===404||k===10135)aperto==='opz'||aperto==='imp'||aperto==='siti'||MM?chiudi():apriMenu();
  else if(k===405)sposta(-0.1);else if(k===406)sposta(0.1);
  else if(k===403){if(!(aperto==='pan'&&col==='li'&&L[sel]&&L[sel].paese))preferito(aperto==='pan'&&col==='li'?L[sel]:cur)}
- else if(k===10009||k===27||k===8){if(aperto==='pan'&&dentro()&&col==='li')suPaesi();else if(aperto==='passo')apriImp();else if(aperto==='imp'&&zona){apriImp();while(IL[ir+1]&&IL[ir].t!=='App per il box')ir++;disImp()}else if(aperto){chiudi();chiT=Date.now()}else if(Date.now()-chiT<1500);else if(prima)vai(prima);else esci()}
+ else if(k===10009||k===27||k===8){if(!aperto&&avvVia(1));else if(aperto==='pan'&&dentro()&&col==='li')suPaesi();else if(aperto==='passo')apriImp();else if(aperto==='imp'&&zona){apriImp();while(IL[ir+1]&&IL[ir].t!=='App per il box')ir++;disImp()}else if(aperto){chiudi();chiT=Date.now()}else if(Date.now()-chiT<1500);else if(prima)vai(prima);else esci()}
  else usato=false;
  if(usato)e.preventDefault()});
 document.addEventListener('keyup',function(e){if(e.keyCode!==13)return;clearTimeout(okT);if(okGiu&&!okLungo)ok();okGiu=false});
