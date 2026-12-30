@@ -397,10 +397,10 @@ function netOk(){if(NV==='tasti')netPremi();else if(NO[NS])NO[NS][1]()}
 function netClic(x){while(x&&x.getAttribute&&!x.getAttribute('data-i')&&!x.getAttribute('data-t'))x=x.parentNode;if(!x||!x.getAttribute)return;var i=x.getAttribute('data-i'),t=x.getAttribute('data-t');if(t){t=t.split(',');NX=+t[0];NY=+t[1]}else NS=+i;netOk()}
 setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
-var LETTORE=9;
+var LETTORE=10;
 /* una schermata sola, con un solo tasto, quando manca qualcosa: 1 app da installare, 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire. All'avvio compare al massimo tre volte */
 var PA=0,paT=0;
-function mostraPasso(n){var da=n,c,P;if(!window.NAT)return;if(!n)n=appVecchia()?1:NAT.avvio?NAT.avvio():0;if(n<1||n>3||n===1&&!appVecchia())return;
+function mostraPasso(n){var da=n,c,P;if(!window.NAT)return;if(!n)n=appVecchia()&&NAT.versione()<9?1:NAT.avvio?NAT.avvio():0;if(n<1||n>3||n===1&&!appVecchia())return;
  c=load('passi',{});if(!da){if((c[n]||0)>2||aperto&&aperto!=='bar')return;c[n]=(c[n]||0)+1;save('passi',c)}
  P=[0,['Installa l\u2019aggiornamento',(NAT.versione()<8?'Serve per aprire TV Italia quando accendi il box e per ascoltare le radio.':'Serve per scegliere la rete Wi-Fi da TV Italia quando Internet manca.')+'<br>Quando Android lo chiede scegli Installa e, alla fine, Apri.','Installa'],
   ['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli TV Italia Box e attivalo, poi torna qui con Indietro.','Dai il permesso'],
@@ -476,7 +476,7 @@ function okOpz(){var x=OC[oc]&&OC[oc].v[or];if(!x)return;x.fa();if(aperto==='opz
 var IL=[],ir=0,impSolo=false;
 function righeImp(){var R=[],a,o=conWifi()?netStato():null,av=appVecchia();
  function riga(k,t,s,b,fa,on){R.push({k:k,t:t,s:s,b:b,fa:fa,on:on})}
- function rAgg(){riga('agg','Aggiornamenti',agg?'Controllo in corso\u2026':av?'C\u2019\u00e8 una versione nuova dell\u2019app. Dopo OK scegli Installa e poi Apri.':'Versione '+(window.TVI_V||'')+quando()+'. Si aggiorna da sola.',av?'Installa':'Controlla ora',aggiornaTutto)}
+ function rAgg(){riga('agg','Aggiornamenti',agg?'Controllo in corso\u2026':av?(NAT.versione()<9?'C\u2019\u00e8 una versione nuova dell\u2019app.':'C\u2019\u00e8 la nuova icona di TV Italia.')+' Dopo OK scegli Installa e poi Apri.':'Versione '+(window.TVI_V||'')+quando()+'. Si aggiorna da sola.',av?'Installa':'Controlla ora',aggiornaTutto)}
  if(av)rAgg();
  if(o&&o.m!=='n')riga('rete','Rete',reNome()||'Collegata','Cambia rete Wi-Fi',function(){if(netStato().m==='s'){chiudi();netSistema()}else apriNet('reti')});else riga('rete','Rete',reNome()||'Collegata');
  if(window.NAT&&NAT.avvio){a=NAT.avvio();
