@@ -57,18 +57,20 @@ function Filo(u,canale){var w,buf=new Uint8Array(0),ping,pausa=2000,io={su:false
  io.pubblica=function(d,b,resta){if(!io.su||w.readyState!==1)return false;pacco(0x30|(resta?1:0),t(d).concat(Array.from(b)));return true};io.chiudi=function(){io.fine=true;try{w.close()}catch(e){}};parti();return io}
 
 async function arriva(b){var m;try{m=await apri(b)}catch(e){return}if(!m.i||visti[m.i]||Math.abs(Date.now()-m.d)>9e5)return;visti[m.i]=1;vivo=Date.now();
- if(m.c==='stato'){S=m;var x={siti:m.siti,aggiunti:m.aggiunti,pronti:m.pronti,foglio:m.foglio};scrivi('s.'+ora.k,x);disegna()}
+ if(m.c==='stato'){S=m;if((m.app||'')!==(ora.app||'')){ora.app=m.app||'';scrivi('tv',TV)}var x={siti:m.siti,aggiunti:m.aggiunti,pronti:m.pronti,foglio:m.foglio};scrivi('s.'+ora.k,x);disegna()}
  else if(m.c==='arrivato'){{clearTimeout(attesa[m.id]);delete attesa[m.id];di('Arrivato. Sulla TV c’è l’avviso: basta premere OK')}}
  else if(m.c==='lista')di(m.errore||'Foglio letto: '+m.quanti+(m.quanti===1?' sito':' siti'));
  else if(m.c==='foto'&&/^[A-Za-z0-9+\/=]+$/.test(m.j)){$('im').src='data:image/jpeg;base64,'+m.j;$('fo').hidden=false}
  mostraStato()}
+/* sulla Samsung c'e' l'app Siti al posto di TV Italia */
+function nomeApp(){return ora&&ora.app==='Siti'?'l’app Siti':'TV Italia'}
 function collegato(){invia({c:'ciao'});mostraStato()}
-function mostraStato(){var su=fili.some(function(f){return f.su}),v=Date.now()-vivo<1e5;$('stato').className=su&&v?'si':'';$('stato').textContent=!su?'Mi collego…':v?'La TV è accesa':'TV spenta, o TV Italia non è aperta'}
+function mostraStato(){var su=fili.some(function(f){return f.su}),v=Date.now()-vivo<1e5;$('stato').className=su&&v?'si':'';$('stato').textContent=!su?'Mi collego…':v?'La TV è accesa':'TV spenta, o '+nomeApp()+' non è aperta'}
 setInterval(function(){if(!document.hidden&&fili.length)invia({c:'ciao'});mostraStato()},45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&fili.length)invia({c:'ciao'})});
 
 async function sito(u,n){if(!leggi('io','')){var x=prompt('Come ti chiami? Chi guarda la TV legge «… ti manda»','');if(x)scrivi('io',x.trim().slice(0,30));$('io').value=leggi('io','')}
- var i=await invia({c:'sito',u:u,n:n||'',da:leggi('io','')},true);if(!i)return di('Non sono ancora collegato. Riprova fra qualche secondo');di('Mandato…');attesa[i]=setTimeout(function(){delete attesa[i];di('Mandato. La TV è spenta: l’avviso comparirà quando si apre TV Italia')},7000);return true}
+ var i=await invia({c:'sito',u:u,n:n||'',da:leggi('io','')},true);if(!i)return di('Non sono ancora collegato. Riprova fra qualche secondo');di('Mandato…');attesa[i]=setTimeout(function(){delete attesa[i];di('Mandato. La TV è spenta: l’avviso comparirà quando si apre '+nomeApp())},7000);return true}
 function riga(x,copia){var b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('b'),i=document.createElement('i'),e=document.createElement('em');b.className='s';t.textContent=x.n;i.textContent=x.u.replace(/^https?:\/\/(www\.)?/,'');e.textContent='Manda';s.append(t,i);b.append(s,e);b.onclick=function(){sito(x.u,x.n)};return b}
 function disegna(){var L=$('liste'),l=S||leggi('s.'+ora.k,{}),g=[['I tuoi siti',l.siti],['Aggiunti sulla TV',l.aggiunti],['Già pronti',l.pronti]];L.textContent='';
  g.forEach(function(q){if(!q[1]||!q[1].length)return;var h=document.createElement('h2');h.textContent=q[0];L.append(h);q[1].forEach(function(x){L.append(riga(x))});
@@ -83,7 +85,7 @@ $('im').onclick=function(e){var r=this.getBoundingClientRect();comando({c:'tocca
 var fk='',fn=0,ft;$('fr').onclick=function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k)return;if(k===fk)fn++;else{colpi();fk=k;fn=1}clearTimeout(ft);if(k==='ok'||k==='indietro')colpi();else ft=setTimeout(colpi,350)};
 function colpi(){clearTimeout(ft);if(fk)comando({c:'tasto',k:fk,n:fk==='ok'||fk==='indietro'?1:Math.min(fn*3,20)});fk='';fn=0}
 $('io').onchange=function(){scrivi('io',this.value.trim())};$('tv').onchange=function(){ora.n=this.value.trim()||'La TV';scrivi('tv',TV);scelte()};
-$('collega').onclick=async function(){var u=indirizzo($('foglio').value);if(!u)return di('Incolla il link del foglio');if(Date.now()-vivo>1e5)return di('Per collegare il foglio la TV deve essere accesa su TV Italia');if(await invia({c:'lista',u:u})){$('foglio').value='';di('La TV legge il foglio…')}};
+$('collega').onclick=async function(){var u=indirizzo($('foglio').value);if(!u)return di('Incolla il link del foglio');if(Date.now()-vivo>1e5)return di('Per collegare il foglio la TV deve essere accesa su '+nomeApp());if(await invia({c:'lista',u:u})){$('foglio').value='';di('La TV legge il foglio…')}};
 $('via').onclick=function(){if(!confirm('Tolgo questa TV dal telefono?'))return;TV=TV.filter(function(t){return t!==ora});scrivi('tv',TV);try{localStorage.removeItem('tvi.s.'+ora.k)}catch(e){}history.replaceState(null,'',location.pathname);location.reload()};
 $('quale').onchange=function(){scegli(TV[this.selectedIndex])};
 function scelte(){$('nomeTv').textContent=ora.n;$('quale').hidden=TV.length<2;$('quale').textContent='';TV.forEach(function(t){var o=document.createElement('option');o.textContent=t.n;o.selected=t===ora;$('quale').append(o)})}
