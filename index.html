@@ -57,7 +57,7 @@ function Filo(u,canale){var w,buf=new Uint8Array(0),ping,pausa=2000,io={su:false
  io.pubblica=function(d,b,resta){if(!io.su||w.readyState!==1)return false;pacco(0x30|(resta?1:0),t(d).concat(Array.from(b)));return true};io.chiudi=function(){io.fine=true;try{w.close()}catch(e){}};parti();return io}
 
 async function arriva(b){var m;try{m=await apri(b)}catch(e){return}if(!m.i||visti[m.i]||Math.abs(Date.now()-m.d)>9e5)return;visti[m.i]=1;vivo=Date.now();
- if(m.c==='stato'){S=m;if((m.app||'')!==(ora.app||'')){ora.app=m.app||'';scrivi('tv',TV)}var x={siti:m.siti,aggiunti:m.aggiunti,pronti:m.pronti,foglio:m.foglio};scrivi('s.'+ora.k,x);disegna()}
+ if(m.c==='stato'){S=m;if((m.app||'')!==(ora.app||'')){ora.app=m.app||'';scrivi('tv',TV)}var x={siti:m.siti,aggiunti:m.aggiunti,foglio:m.foglio};scrivi('s.'+ora.k,x);disegna()}
  else if(m.c==='arrivato'){{clearTimeout(attesa[m.id]);delete attesa[m.id];di('Arrivato. Sulla TV c’è l’avviso: basta premere OK')}}
  else if(m.c==='lista')di(m.errore||'Foglio letto: '+m.quanti+(m.quanti===1?' sito':' siti'));
  else if(m.c==='foto'&&/^[A-Za-z0-9+\/=]+$/.test(m.j)){$('im').src='data:image/jpeg;base64,'+m.j;$('fo').hidden=false}
@@ -72,7 +72,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&fil
 async function sito(u,n){if(!leggi('io','')){var x=prompt('Come ti chiami? Chi guarda la TV legge «… ti manda»','');if(x)scrivi('io',x.trim().slice(0,30));$('io').value=leggi('io','')}
  var i=await invia({c:'sito',u:u,n:n||'',da:leggi('io','')},true);if(!i)return di('Non sono ancora collegato. Riprova fra qualche secondo');di('Mandato…');attesa[i]=setTimeout(function(){delete attesa[i];di('Mandato. La TV è spenta: l’avviso comparirà quando si apre '+nomeApp())},7000);return true}
 function riga(x,copia){var b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('b'),i=document.createElement('i'),e=document.createElement('em');b.className='s';t.textContent=x.n;i.textContent=x.u.replace(/^https?:\/\/(www\.)?/,'');e.textContent='Manda';s.append(t,i);b.append(s,e);b.onclick=function(){sito(x.u,x.n)};return b}
-function disegna(){var L=$('liste'),l=S||leggi('s.'+ora.k,{}),g=[['I tuoi siti',l.siti],['Aggiunti sulla TV',l.aggiunti],['Già pronti',l.pronti]];L.textContent='';
+function disegna(){var L=$('liste'),l=S||leggi('s.'+ora.k,{}),g=[['I tuoi siti',l.siti],['Aggiunti sulla TV',l.aggiunti]];L.textContent='';
  g.forEach(function(q){if(!q[1]||!q[1].length)return;var h=document.createElement('h2');h.textContent=q[0];L.append(h);q[1].forEach(function(x){L.append(riga(x))});
   if(q[0]==='Aggiunti sulla TV'){var c=document.createElement('button');c.textContent='Copiali per il foglio';c.onclick=function(){var t=q[1].map(function(x){return x.n.replace(/\t/g,' ')+'\t'+x.u}).join('\n'),k=function(){di('Copiati. Incollali nel foglio: nome e link vanno già nelle colonne giuste')};navigator.clipboard.writeText(t).then(k,function(){di('Il telefono non mi lascia copiare')})};L.append(c)}});
  var n=S&&S.nav;$('aiuto').hidden=!n;if(n){$('nav').textContent=n.n;$('vid').textContent=n.video?'Il video sta andando.':'Il video non è ancora partito.';$('primo').textContent=n.primo?'Mostra tutta la pagina':'Video a tutto schermo'}else{$('fo').hidden=true}
