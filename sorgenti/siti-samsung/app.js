@@ -1,8 +1,7 @@
 /* Siti per la TV Samsung del 2016: la lista del foglio Google e i link mandati dal telefono. I siti li apre il browser della TV; i collegamenti diretti a un video si vedono qui */
 (function(){'use strict';
 var PAGINA='https://pascaleevasciomarechiaro.github.io/tvitalia/',SMISTA=window.TVI_SMISTA||[['wss://broker.emqx.io:8084/mqtt','ws://broker.emqx.io:8083/mqtt'],['wss://test.mosquitto.org:8081/mqtt','ws://test.mosquitto.org:8080/mqtt']];
-var PRONTI=[{n:'RaiPlay, le dirette',u:'https://www.raiplay.it/dirette'},{n:'Mediaset Infinity',u:'https://mediasetinfinity.mediaset.it/'},{n:'La7, la diretta',u:'https://www.la7.it/dirette-tv'}];
-var SL=[],si=0,errore='',fili=[],visti=leggi('visti',[]),tT=0,scT=0,canale,cifra,modo='lista';
+var SL=[],si=0,errore='',fili=[],visti=leggi('visti',[]),tT=0,scT=0,tuT=0,canale,cifra,modo='lista';
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function leggi(k,d){try{var x=JSON.parse(localStorage.getItem('siti.'+k));return x===null?d:x}catch(e){return d}}
@@ -25,8 +24,8 @@ var NOCOND='Il foglio non \u00e8 condiviso: in Condividi scegli \u00abChiunque a
 
 /* ---- la pagina ---- */
 function voci(){var R=[];function gr(g,l,x,s){l.forEach(function(y,i){R.push({g:i?'':g,t:y.n,s:s?s(y):y.u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''),u:y.u,x:x,fa:function(){apri(y)}})})}
- gr('Mandati dal telefono',leggi('mandati',[]).slice(0,4),1,function(y){var d=new Date(y.d);return(y.da?'Da '+y.da+', ':'')+due(d.getDate())+'/'+due(d.getMonth()+1)+' alle '+due(d.getHours())+':'+due(d.getMinutes())});gr('I tuoi siti',leggi('lista',[]));gr('Gi\u00e0 pronti',PRONTI);
- R.push({g:'Altro',t:'Scrivi un indirizzo',s:'Oppure una parola da cercare',fa:chiedi});R.push({t:'Scollega i telefoni',s:'Cambia il QR: chi l\u2019ha inquadrato prima non manda pi\u00f9 niente',fa:function(){if(Date.now()-scT>4000){scT=Date.now();return di('Premi ancora OK per cambiare il QR')}scT=0;try{localStorage.removeItem('siti.chiave')}catch(e){}collega();di('QR nuovo. Inquadralo di nuovo dal telefono')}});return R}
+ gr('Mandati dal telefono',leggi('mandati',[]).slice(0,4),1,function(y){var d=new Date(y.d);return(y.da?'Da '+y.da+', ':'')+due(d.getDate())+'/'+due(d.getMonth()+1)+' alle '+due(d.getHours())+':'+due(d.getMinutes())});gr('I tuoi siti',leggi('lista',[]));
+ R.push({g:'Altro',t:'Scrivi un indirizzo',s:'Oppure una parola da cercare',fa:chiedi});if(leggi('mandati',[]).length)R.push({t:'Togli tutti i preferiti',s:'Quelli mandati dal telefono'+(leggi('lista',[]).length?'. Il foglio Google non cambia':''),fa:function(){if(Date.now()-tuT>4000){tuT=Date.now();return di('Premi ancora OK per toglierli tutti')}tuT=0;scrivi('mandati',[]);stato();di('Preferiti tolti');disegna()}});R.push({t:'Scollega i telefoni',s:'Cambia il QR: chi l\u2019ha inquadrato prima non manda pi\u00f9 niente',fa:function(){if(Date.now()-scT>4000){scT=Date.now();return di('Premi ancora OK per cambiare il QR')}scT=0;try{localStorage.removeItem('siti.chiave')}catch(e){}collega();di('QR nuovo. Inquadralo di nuovo dal telefono')}});return R}
 function disegna(){var i,x,H='',y=0,sy=0;SL=voci();si=Math.max(0,Math.min(si,SL.length-1));for(i=0;i<SL.length;i++){x=SL[i];if(x.g){H+='<h2>'+x.g+'</h2>';y+=i?92:62}if(i===si)sy=y;H+='<div class="sr'+(i===si?' f':'')+'"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>';y+=112}
  $('sm').innerHTML=H;$('sm').style.top=-Math.max(0,Math.min(sy-300,y-812))+'px';$('st').className=errore?'no':'';$('st').innerHTML=esc(errore||(leggi('fonte','')?'Foglio collegato':''));$('giu').innerHTML=SL[si].x?'Tieni premuto OK per toglierlo dalla lista':'OK: apri. Indietro: esci'}
 function togli(u){scrivi('mandati',leggi('mandati',[]).filter(function(y){return y.u!==u}));disegna();di('Tolto dalla lista')}
@@ -44,7 +43,7 @@ function chiudiFilm(){var v=$('vi');modo='lista';v.onerror=v.onended=null;v.paus
 
 /* ---- il telefono ---- */
 function manda(o){o.i=Cifra.esa(Cifra.caso(8));o.d=Date.now();var b=Cifra.chiudi(cifra,'telefono',JSON.stringify(o));fili.forEach(function(f){f.pubblica(canale+'/f',b)})}
-function stato(){manda({c:'stato',app:'Siti',foglio:!!leggi('fonte',''),siti:leggi('lista',[]),aggiunti:[],pronti:PRONTI})}
+function stato(){manda({c:'stato',app:'Siti',foglio:!!leggi('fonte',''),siti:leggi('lista',[]),aggiunti:[]})}
 function arriva(b){var m,u,l,eta;try{m=JSON.parse(Cifra.apri(cifra,'tv',b))}catch(e){return}eta=Math.abs(Date.now()-m.d);if(!m.i||visti.indexOf(m.i)>=0||eta>(m.c==='sito'?2592e5:9e5))return;visti.push(m.i);visti=visti.slice(-60);scrivi('visti',visti);
  if(m.c==='ciao')return stato();
  if(m.c==='lista'){u=m.u?indirizzo(m.u):'';if(m.u&&!u)return;scrivi('fonte',u);scrivi('lista',[]);return rileggi(function(e){manda({c:'lista',errore:e,quanti:leggi('lista',[]).length});stato()})}

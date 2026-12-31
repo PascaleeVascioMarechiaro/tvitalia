@@ -90,7 +90,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
     private void da(Intent i) { String u = Lista.indirizzo(i.getStringExtra("u")); if (u == null) { finish(); return; } nomeSito = i.getStringExtra("n") == null ? "" : i.getStringExtra("n"); primaPagina = u; tentato = false; autoPrimo = true; if (web == null) crea(); web.clearHistory(); vai(u); }
     @Override protected void onStart() { super.onStart(); ora = this; Posta.navigatore = this; }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override protected void onStop() { super.onStop(); if (ora == this) { ora = null; Posta.navigatore = null; } Posta.stato(this); if (web != null) web.onPause(); if (!isFinishing()) finish(); } // con Home o un'altra app il sito si chiude: al ritorno c'e' la TV
+    @Override protected void onStop() { super.onStop(); try { CookieManager.getInstance().flush(); } catch (RuntimeException e) { /* WebView assente */ } if (ora == this) { ora = null; Posta.navigatore = null; } Posta.stato(this); if (web != null) web.onPause(); if (!isFinishing()) finish(); } // con Home o un'altra app il sito si chiude: al ritorno c'e' la TV
     @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); butta(); super.onDestroy(); new Handler(Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { if (ora == null) Adblock.libera(); } }, 180000); }
     private void butta() { if (web == null) return; WebView w = web; web = null; radice.removeView(w); w.stopLoading(); w.destroy(); }
 
@@ -119,6 +119,8 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
     private String migliore() { String b = ""; double p = -9; long t = SystemClock.uptimeMillis(); for (Map.Entry<String, JSONObject> e : video.entrySet()) { if (t - videoQuando.get(e.getKey()) > 8000 || e.getValue().optInt("a") == 0) continue; double q = punti(e.getValue()); if (q > p) { p = q; b = e.getKey(); } } return b; }
     /** Il video vero (si sente, o e' una diretta) va in primo piano da solo, una volta per pagina. */
     private void decidi() {
+        // con la domanda sui cookie aperta il video non va davanti da solo: la coprirebbe e non si potrebbe rispondere
+        for (Map.Entry<String, JSONObject> e : video.entrySet()) if (!primo && e.getValue().optBoolean("c") && SystemClock.uptimeMillis() - videoQuando.get(e.getKey()) < 8000) return;
         String m = migliore(); if (m.isEmpty()) return; JSONObject x = video.get(m); boolean vero = x.optBoolean("v") && !x.optBoolean("g") && x.optInt("l") >= 300 && (!x.optBoolean("m") || x.optInt("d") < 0 || x.optInt("d") > 600);
         if (primo) { JSONObject y = video.get(videoSu); if (!m.equals(videoSu) && vero && (y == null || !y.optBoolean("v") || SystemClock.uptimeMillis() - videoQuando.get(videoSu) > 8000)) { comando("via", ""); primoPiano(m); } }
         else if (autoPrimo && vero && pieno == null) primoPiano(m);
@@ -144,7 +146,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
         @Override public void onPageFinished(WebView w, final String u) {
             if (w != web) return; if (!dentroRiquadri) w.evaluateJavascript(script(), null); if (caricata) return; caricata = true; detto.setVisibility(View.GONE); if (!Lista.mem(Navigatore.this).getBoolean("spiegato", false)) { Lista.mem(Navigatore.this).edit().putBoolean("spiegato", true).apply(); di("Le frecce muovono il puntatore. Tieni premuto OK per la barra"); }
             // il sito scelto dalla lista di solito e' una diretta: se dopo un po' non va niente, si prova a farla partire
-            if (!tentato) { tentato = true; for (int k = 1; k < 4; k++) h.postDelayed(new Runnable() { public void run() { if (web == null || primo || !u.equals(web.getUrl())) return; for (JSONObject x : video.values()) if (x.optBoolean("v") && x.optInt("l") >= 300) return; comando("avvia", ""); } }, k * 4000); }
+            if (!tentato) { tentato = true; for (int k = 1; k < 4; k++) h.postDelayed(new Runnable() { public void run() { if (web == null || primo || !u.equals(web.getUrl())) return; for (JSONObject x : video.values()) if (x.optBoolean("c") || x.optBoolean("v") && x.optInt("l") >= 300) return; comando("avvia", ""); } }, k * 4000); }
         }
         @Override public void doUpdateVisitedHistory(WebView w, String u, boolean r) { if (caricata && !primo && !senzaDomanda(u).equals(senzaDomanda(pagina))) autoPrimo = !tornando; pagina = u; }
         @Override public void onReceivedError(WebView w, WebResourceRequest q, WebResourceError e) { if (q.isForMainFrame() && Build.VERSION.SDK_INT >= 23) di("Il sito non si apre: " + e.getDescription()); }

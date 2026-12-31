@@ -22,6 +22,8 @@ public final class Adblock {
     static final String CDN = "https://raw.githubusercontent.com/uBlockOrigin/uAssetsCDN/main/", IT = "https://raw.githubusercontent.com/easylist/easylistitaly/master/easylistitaly/easylistitaly_";
     static final String[] LISTE = {CDN + "thirdparties/easylist.txt", CDN + "thirdparties/easyprivacy.txt", CDN + "filters/filters.min.txt", CDN + "filters/privacy.min.txt", CDN + "filters/unbreak.min.txt", CDN + "filters/quick-fixes.min.txt",
         IT + "adservers.txt", IT + "general_block.txt", IT + "general_hide.txt", IT + "specific_block.txt", IT + "specific_hide.txt", IT + "thirdparty.txt", IT + "allowlist.txt"};
+    /** La finestra dei cookie di Google (Funding Choices): le liste la bloccano come tracciatore, ma senza quella risposta molti siti non vanno avanti e non si puo' scegliere. L'avviso contro gli adblock dello stesso servizio resta nascosto. */
+    static final String NOSTRE = "@@||fundingchoicesmessages.google.com^\n##.fc-ab-root\n";
     /** Finche' le liste non sono arrivate, la prima volta. */
     static final String BASE = "||doubleclick.net^\n||googlesyndication.com^\n||googleadservices.com^\n||adnxs.com^\n||criteo.com^\n||criteo.net^\n||taboola.com^\n||outbrain.com^\n||amazon-adsystem.com^\n||pubmatic.com^\n||rubiconproject.com^\n||smartadserver.com^\n||adform.net^\n||teads.tv^\n||popads.net^\n||propellerads.com^\n||onclickads.net^\n||exoclick.com^\n||google-analytics.com^\n||scorecardresearch.com^\n";
     static final int SCRIPT = 1, IMG = 2, CSS = 4, XHR = 8, FRAME = 16, MEDIA = 32, FONT = 64, ALTRO = 128, POPUP = 256, TUTTI = 255;
@@ -161,7 +163,7 @@ public final class Adblock {
 
     // ---- le liste sul box ----
     private static volatile Adblock ora; private static boolean lavoro;
-    static Adblock base() { Adblock a = new Adblock(); try { a.leggi(new java.io.StringReader(BASE)); } catch (IOException e) { /* e' una stringa */ } return a; }
+    static Adblock base() { Adblock a = new Adblock(); try { a.leggi(new java.io.StringReader(BASE + NOSTRE)); } catch (IOException e) { /* e' una stringa */ } return a; }
     /** Il blocco pronto all'uso: all'inizio quello minimo, poi quello completo appena letto. Le liste si riscaricano ogni 4 giorni. */
     public static Adblock ora(Context x) {
         Adblock q = ora; if (q == null) ora = q = base(); final Context c = x.getApplicationContext();
@@ -170,7 +172,13 @@ public final class Adblock {
             try { File d = new File(c.getFilesDir(), "liste"); d.mkdirs(); Adblock g = ora; if (g == null || g.regole < 1000) prepara(d); if (System.currentTimeMillis() - Lista.mem(c).getLong("liste", 0) >= 4 * 864e5 && prendi(d)) { Lista.mem(c).edit().putLong("liste", System.currentTimeMillis()).apply(); prepara(d); } }
             catch (Throwable e) { /* resta quello che c'era */ } finally { synchronized (Adblock.class) { lavoro = false; } }
         } };
-        t.setPriority(Thread.MIN_PRIORITY); t.start(); return q;
+        t.setPriority(Thread.NORM_PRIORITY - 1); t.start(); return q;
+    }
+    /** Scarica le liste se mancano o sono vecchie, senza leggerle: non occupa memoria mentre si guarda la TV. */
+    static void anticipa(final Context c) {
+        synchronized (Adblock.class) { if (lavoro || System.currentTimeMillis() - Lista.mem(c).getLong("liste", 0) < 4 * 864e5) return; lavoro = true; }
+        Thread t = new Thread("liste") { public void run() { try { File d = new File(c.getFilesDir(), "liste"); d.mkdirs(); if (prendi(d)) Lista.mem(c).edit().putLong("liste", System.currentTimeMillis()).apply(); } catch (Throwable e) { /* si riprova quando si apre un sito */ } finally { synchronized (Adblock.class) { lavoro = false; } } Adblock g = ora; if (g != null && g.regole < 1000) ora(c); /* intanto si e' aperto un sito */ } };
+        t.setPriority(Thread.MIN_PRIORITY); t.start();
     }
     /** Le regole occupano memoria: a browser chiuso da un po' si lasciano, tanto sul box ci sono i file. */
     static void libera() { ora = null; }

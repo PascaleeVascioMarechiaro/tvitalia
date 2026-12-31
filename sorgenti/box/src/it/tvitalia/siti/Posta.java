@@ -60,7 +60,7 @@ public final class Posta {
     }
     /** Le cose che il telefono mostra: i siti di questa TV e che cosa c'e' aperto. */
     static void stato(Context c) {
-        try { JSONObject m = new JSONObject().put("c", "stato").put("foglio", !Lista.fonte(c).isEmpty()).put("siti", Lista.siti(c)).put("aggiunti", Lista.leggi(c, "aggiunti")).put("pronti", Lista.pronti()); Navigatore n = Navigatore.ora; if (n != null) m.put("nav", n.stato()); manda(m); } catch (JSONException e) { /* niente */ }
+        try { JSONObject m = new JSONObject().put("c", "stato").put("foglio", !Lista.fonte(c).isEmpty()).put("siti", Lista.siti(c)).put("aggiunti", Lista.leggi(c, "aggiunti")); Navigatore n = Navigatore.ora; if (n != null) m.put("nav", n.stato()); manda(m); } catch (JSONException e) { /* niente */ }
     }
     private void arrivato(byte[] b) {
         final JSONObject m; try { m = new JSONObject(apri(cifra, "tv", b)); } catch (Exception e) { return; }

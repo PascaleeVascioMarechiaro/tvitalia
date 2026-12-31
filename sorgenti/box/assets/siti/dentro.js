@@ -30,8 +30,11 @@ function va(v){return !v.paused&&!v.ended&&v.readyState>1}
 function conta(v){var r=v===su?{width:innerWidth,height:innerHeight}:v.getBoundingClientRect(),d=v.duration;return{a:Math.round(r.width*r.height),l:Math.round(r.width),v:va(v),m:v.muted||v.volume===0,d:d===Infinity?-1:isNaN(d)?0:Math.round(d),g:v.loop,s:v===su}}
 function punti(c){return(c.v?4:0)+(c.v&&!c.m?3:0)+(c.d<0||c.d>600?1.5:0)+(c.g?-2:0)+Math.min(1,c.a/4e5)}
 function meglio(){var l=cerca('video'),b=null,p=-9,i,c,x;for(i=0;i<l.length;i++){c=conta(l[i]);if(c.a<2e4&&!c.v)continue;x=punti(c);if(x>p){p=x;b=l[i]}}return b}
+/* la domanda sui cookie, dei servizi piu' usati: finche' c'e' non si copre */
+var COOKIE='.fc-consent-root .fc-dialog,#onetrust-banner-sdk,#onetrust-pc-sdk,#didomi-popup,.didomi-popup-container,#didomi-notice,#iubenda-cs-banner,.qc-cmp2-container,#qc-cmp2-container,#CybotCookiebotDialog,[id^="sp_message_container"],#usercentrics-root,#cmpbox,#cmpwrapper,#sd-cmp,.cmp-root-container,#gdpr-consent-tool-wrapper,#rai-cookie-policy,.cky-consent-container,#cookiescript_injected,#CXQnmb,form[action*="consent.google"],form[action*="consent.youtube"]';
+function domanda(){if(!alto||su)return false;var l=cerca(COOKIE),i,r,s;for(i=0;i<l.length;i++){s=getComputedStyle(l[i]);if(s.display==='none'||s.visibility==='hidden'||+s.opacity===0)continue;if(l[i].id==='usercentrics-root'||l[i].id==='cmpwrapper')return !!l[i].shadowRoot&&l[i].shadowRoot.childElementCount>0;r=l[i].getBoundingClientRect();if(r.width>150&&r.height>40&&r.bottom>0&&r.top<innerHeight)return true}return false}
 function giro(){tic++;if(foglio)attacca(D,foglio);if(su&&!su.isConnected)via(1);else if(su&&su.tagName==='VIDEO'&&!va(su)){var o=meglio();if(o&&o!==su&&va(o)&&!o.muted)metti(o)}
- var v=meglio(),c,t;if(!v&&!detto)return;c=v?conta(v):{a:0};c.i=IO;c.f=!!su;t=JSON.stringify(c);if(t!==detto||tic%4===0){detto=v?t:'';try{P.video(t)}catch(e){}}}
+ var v=meglio(),q=domanda(),c,t;if(!v&&!q&&!detto)return;c=v?conta(v):{a:0};if(q)c.c=true;c.i=IO;c.f=!!su;t=JSON.stringify(c);if(t!==detto||tic%4===0){detto=v||q?t:'';try{P.video(t)}catch(e){}}}
 setInterval(giro,1200);
 
 /* ---- primo piano: il video riempie lo schermo, tutto il resto diventa invisibile. Vale lungo tutta la catena, riquadro dentro riquadro ---- */

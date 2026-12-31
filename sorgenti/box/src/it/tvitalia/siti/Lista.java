@@ -80,9 +80,6 @@ public final class Lista {
     static JSONObject sito(String n, String u) throws JSONException { n = pulito(n); return new JSONObject().put("n", n.isEmpty() ? host(u) : n).put("u", u); }
 
     // ---- i siti che non vengono dal foglio ----
-    /** Sempre presenti, anche senza foglio. */
-    private static final String[][] PRONTI = {{"RaiPlay, le dirette", "https://www.raiplay.it/dirette"}, {"Mediaset Infinity", "https://mediasetinfinity.mediaset.it/"}, {"La7, la diretta", "https://www.la7.it/dirette-tv"}};
-    static JSONArray pronti() { JSONArray o = new JSONArray(); try { for (String[] p : PRONTI) o.put(sito(p[0], p[1])); } catch (JSONException e) { /* testi fissi */ } return o; }
     static synchronized void metti(Context c, String k, JSONObject x, int max) {
         JSONArray o = new JSONArray(), v = leggi(c, k); o.put(x); for (int i = 0; i < v.length() && o.length() < max; i++) { JSONObject y = v.optJSONObject(i); if (y != null && !y.optString("u").equals(x.optString("u"))) o.put(y); } mem(c).edit().putString(k, o.toString()).apply();
     }

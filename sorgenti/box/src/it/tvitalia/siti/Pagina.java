@@ -33,6 +33,8 @@ public final class Pagina implements Posta.Ascolto {
                 public void onActivityCreated(Activity y, Bundle b) { } public void onActivityResumed(Activity y) { } public void onActivityPaused(Activity y) { } public void onActivitySaveInstanceState(Activity y, Bundle b) { } public void onActivityDestroyed(Activity y) { }
             }); }
         rileggi();
+        // le liste si scaricano a TV gia' avviata e tranquilla, cosi' il primo sito si apre col blocco completo
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { Adblock.anticipa(c); } }, 45000);
     }
     private void cambiato() { a.runOnUiThread(new Runnable() { public void run() { try { web.evaluateJavascript("window.NATS&&NATS()", null); } catch (RuntimeException e) { /* pagina chiusa */ } } }); }
     @Override public void arriva(JSONObject m) { cambiato(); }
@@ -42,7 +44,7 @@ public final class Pagina implements Posta.Ascolto {
     @JavascriptInterface public String siti() {
         Adblock.ora(c); // cosi' le liste sono pronte quando si apre un sito
         try { String i = Posta.indirizzo(c); if (!i.equals(qrDi)) { qr = Qr.svg(i); qrDi = i; }
-            return new JSONObject().put("foglio", !Lista.fonte(c).isEmpty()).put("siti", Lista.siti(c)).put("mandati", Lista.leggi(c, "mandati")).put("aggiunti", Lista.leggi(c, "aggiunti")).put("pronti", Lista.pronti()).put("adblock", Lista.adblock(c)).put("errore", errore).put("qr", qr).put("rete", Posta.collegata()).toString();
+            return new JSONObject().put("foglio", !Lista.fonte(c).isEmpty()).put("siti", Lista.siti(c)).put("mandati", Lista.leggi(c, "mandati")).put("aggiunti", Lista.leggi(c, "aggiunti")).put("adblock", Lista.adblock(c)).put("errore", errore).put("qr", qr).put("rete", Posta.collegata()).toString();
         } catch (JSONException e) { return "{}"; }
     }
     @JavascriptInterface public void apri(String u, String n) { apri(a, u, n); }

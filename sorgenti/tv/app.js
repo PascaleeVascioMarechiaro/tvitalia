@@ -401,8 +401,8 @@ setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
 /* TV Italia nuova (dalla 21, cioe' 3.0): stesso programma ma un'altra app per Android, con la chiave in /chiavi del progetto. Per Android si chiama it.provaadblock.app,
    il nome che aveva il primo browser, perche' il lettore 11 sa installare solo quello. Solo la nuova ha NEG */
-var LETTORE=window.NEG||!window.NAT?22:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
- NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-22b/',s:'@NUOVA@'};
+var LETTORE=window.NEG||!window.NAT?23:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
+ NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-23/',s:'@NUOVA@'};
 /* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
 function mostraPasso(n){var P=n===4?['Prima togli il browser vecchio','Premi OK: si aprono le app del box. Trova Prova Adblock, tieni premuto OK sulla sua icona e scegli Disinstalla. Se non c\u2019\u00e8, passa da Impostazioni del box, App, Prova Adblock. Poi riapri TV Italia Box: l\u2019installazione parte da l\u00ec.','Vai alle app del box']:n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli '+ANDR+' e attivalo, poi torna qui con Indietro.','Dai il permesso']:
@@ -436,7 +436,7 @@ function righeVecchia(riga){var n=NAT.browser(),si=n>=NUOVA;
 /* App per il box: una schermata a parte sotto Impostazioni. Sono app separate dalla TV: chi non le vuole non vede niente.
    Le installa Negozio, che c'e' solo nella TV Italia nuova */
 var RAMO='https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/',
- APPB=[{k:'brw',p:'it.tvitalia.surfing',v:5,t:'Browser con adblock',d:'Per i siti che non vanno in Siti. Usa lo stesso foglio.',mb:130,u:RAMO+'app-box/browser-5/',s:'arm64-v8a:4891f4275e8886ee93889f7eca312b4b8982dfa1bd90489eac506152856d4503:135502771:2,armeabi-v7a:1281b623df5fd21a3b855b71f57c8c2426a029fb54bb5ac91990cf2aa77ddeb1:131333073:2'},
+ APPB=[{k:'brw',p:'it.tvitalia.surfing',v:6,t:'Browser con adblock',d:'Per i siti che non vanno in Siti. Usa lo stesso foglio.',mb:134,u:RAMO+'app-box/browser-6/',s:'arm64-v8a:12d4663c2ee0cbc5f9fe12d30da9c319d96b2be00413deabda0bb3cb0b2221f8:140047897:2,armeabi-v7a:502eae9260addab6021f0c125ce303a5b396cf382e1f5bb631d197068fa54502:135878199:2'},
   {k:'cam',p:'it.tvitalia.telecamere',v:1,t:'Telecamere',d:'Le telecamere di casa e le registrazioni.',mb:1,u:RAMO+'app-box/telecamere-1/',s:'tutti:a00a1c73387cfa6f3b87799d88c914a8d8df6b33fea66e678b0c84cd01e9fa10:66113:1'},
   {k:'yt',p:'it.tvitalia.youtube',v:3,t:'YouTube senza pubblicit\u00e0',d:'Salta anche gli sponsor. Le opzioni si aprono con Menu.',mb:1,u:RAMO+'app-box/youtube-3/',s:'tutti:0d85c0379b86803395decbe677cd856d7a67749d3f11e96a6ebe8b2c630d24b7:41537:1'}],
  appN={},appT={},zonaI='';
@@ -614,11 +614,12 @@ function salta(d){var l=cur&&cur.r?RA:cur&&cur.p?diPaese(cur.p):lista(GRUPPI[gi]
 /* ---- Siti: il foglio Google di chi gestisce la TV, i link mandati dal telefono, quelli salvati qui. Li apre il browser interno ---- */
 var SD={},SL=[],siS=0,avvT=0,avvDa=0,AV=null;
 function vociSiti(){var R=[];function gr(g,l,x,s){for(var i=0;l&&i<l.length;i++)(function(y){R.push({g:i?'':g,t:y.n,s:s?s(y):y.u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''),u:y.u,x:x,fa:function(){SITI.apri(y.u,y.n)}})})(l[i])}
- gr('Mandati dal telefono',(SD.mandati||[]).slice(0,4),1,function(y){return(y.da?'Da '+y.da+', ':'')+giorno(y.d).toLowerCase()+' alle '+hm(y.d)});gr('I tuoi siti',SD.siti);gr('Aggiunti qui',SD.aggiunti,1);gr('Gi\u00e0 pronti',SD.pronti);
+ gr('Mandati dal telefono',(SD.mandati||[]).slice(0,4),1,function(y){return(y.da?'Da '+y.da+', ':'')+giorno(y.d).toLowerCase()+' alle '+hm(y.d)});gr('I tuoi siti',SD.siti);gr('Aggiunti qui',SD.aggiunti,1);
  R.push({g:'Altro',t:'Scrivi un indirizzo',s:'Oppure una parola da cercare',fa:function(){SITI.scrivi()}});
  R.push({t:'Adblock '+(SD.adblock?'acceso':'spento'),s:SD.adblock?'La pubblicit\u00e0 \u00e8 bloccata. I popup restano bloccati sempre':'I popup restano bloccati lo stesso',fa:function(){SITI.adblock(!SD.adblock);leggiSiti()}});
+ if((SD.aggiunti||[]).length+(SD.mandati||[]).length)R.push({t:'Togli tutti i preferiti',s:SD.siti&&SD.siti.length?'Quelli aggiunti qui e mandati dal telefono. Il foglio Google non cambia':'Quelli aggiunti qui e mandati dal telefono',fa:togliTutti});
  R.push({t:'Scollega i telefoni',s:'Cambia il QR: chi l\u2019ha inquadrato prima non manda pi\u00f9 niente',fa:function(){if(Date.now()-scT>4000){scT=Date.now();return toast('Premi ancora OK per cambiare il QR')}scT=0;SITI.nuovoCodice();leggiSiti();toast('QR nuovo. Inquadralo di nuovo dal telefono')}});return R}
-var scT=0;
+var scT=0,tuT=0;
 function leggiSiti(){try{SD=JSON.parse(SITI.siti())}catch(e){SD={}}disSiti()}
 function apriSiti(){chiudi();aperto='siti';siS=0;leggiSiti();show('siti',1);SITI.rileggi()}
 function disSiti(){var i,x,H='<h1>Siti</h1><div id="sl"><div id="sm">',k=SL[siS]&&SL[siS].t,y=0,sy=0;SL=vociSiti();siS=Math.max(0,Math.min(siS,SL.length-1));
@@ -627,6 +628,7 @@ function disSiti(){var i,x,H='<h1>Siti</h1><div id="sl"><div id="sm">',k=SL[siS]
  var a=812;$('sm').style.top=-Math.max(0,Math.min(sy-300,y-a))+'px'}
 function muoviSiti(d){siS=(siS+d+SL.length)%SL.length;disSiti()}
 function okSiti(){var x=SL[siS];if(x)x.fa()}
+function togliTutti(){if(Date.now()-tuT>4000){tuT=Date.now();return toast('Premi ancora OK per toglierli tutti')}tuT=0;(SD.aggiunti||[]).concat(SD.mandati||[]).forEach(function(y){SITI.togli(y.u)});siS=0;leggiSiti();toast('Preferiti tolti')}
 function togliSito(){var x=SL[siS];if(!x||!x.x)return;SITI.togli(x.u);leggiSiti();toast('Tolto dalla lista')}
 /* un sito mandato dal telefono: un riquadro piccolo in un angolo, il canale continua. Si apre solo con OK */
 function avviso(){var x;if(!window.SITI)return;try{x=JSON.parse(SITI.avviso()||'null')}catch(e){x=null}if(!x)return avvVia();if(AV&&AV.i===x.i)return;AV=x;avvDa=Date.now();$('avv').innerHTML='<span>'+(x.da?esc(x.da)+' ti manda':'Ti hanno mandato')+'</span><b>'+esc(x.n)+'</b><i>OK: apri. Indietro: dopo</i>';show('avv',1);clearTimeout(avvT);avvT=setTimeout(function(){avvVia(1)},180000)}
