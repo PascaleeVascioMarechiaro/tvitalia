@@ -1,5 +1,5 @@
 #!/bin/bash
-# browser-siti.sh <apk di prima> <uscita> <numero versione>: aggiunge al browser completo i siti del foglio Google. Il programma del browser e' quello di prima, si toccano solo cinque punti, e uBlock entra come estensione interna ritoccata da browser/ubo.py.
+# browser-siti.sh <apk di prima> <uscita> <numero versione>: aggiunge al browser completo i siti del foglio Google. Il programma del browser e' quello di prima, si toccano pochi punti, e uBlock entra come estensione interna ritoccata da browser/ubo.py.
 # servono ANDROID, CHIAVE, CHIAVE_PASS e SMALI (percorso dei jar di smali e baksmali)
 set -e; : "${ANDROID:?}" "${CHIAVE:?}" "${SMALI:?}"; Q=$(dirname "$(realpath "$0")"); U=$(realpath -m "$2"); P=$(realpath "$1"); T=$(mktemp -d); J="java -Xmx3g -cp $SMALI"
 unzip -q -j $P classes.dex classes2.dex AndroidManifest.xml -d $T/v; D=; for d in classes classes2; do grep -qa 'Pagina iniziale' $T/v/$d.dex && D=$d; done; : "${D:?}"
@@ -21,7 +21,16 @@ i,j=m('private synthetic lambda$onCreate$0('); c=s[i:j]; k=c.index('    if-eqz p
 q='    invoke-virtual {p0, p1, v1, v0}, Lit/provaadblock/app/Main;->attiva('; assert c.count(q)==1; s=s[:i]+c.replace(q,'    const/4 v1, 0x0\n\n'+q)+s[j:]
 i,j=m('accendi('); c=s[i:j]; q='    :cond_35\n'; assert c.count(q)==1
 s=s[:i]+c.replace(q,q+'    invoke-static {p0, p1, p3, v2, p2}, '+E+'ubo(Landroid/app/Activity;ILorg/mozilla/geckoview/WebExtensionController;Lorg/mozilla/geckoview/GeckoResult$Consumer;Lorg/mozilla/geckoview/GeckoResult$Consumer;)Z\n\n    move-result v3\n\n    if-eqz v3, :cond_ubo\n\n    return-void\n\n    :cond_ubo\n')+s[j:]
+# telecomando: i tasti passano prima da Esterno, lo scorrimento pure
+q='    .registers 11\n'; i,j=m('public dispatchKeyEvent('); c=s[i:j]; assert c.count(q)==1
+s=s[:i]+c.replace(q,q+'\n    invoke-static {p0, p1}, '+E+'tasto(Landroid/app/Activity;Landroid/view/KeyEvent;)Z\n\n    move-result v0\n\n    if-eqz v0, :cond_est\n\n    const/4 v0, 0x1\n\n    return v0\n\n    :cond_est\n')+s[j:]
+i,j=m('scorri(FF)V'); s=s[:i]+'.method scorri(FF)V\n    .registers 3\n\n    invoke-static {p0, p1, p2}, '+E+'scorri(Landroid/app/Activity;FF)V\n\n    return-void\n'+s[j:]
+i,j=m('protected onCreate('); c=s[i:j]; q='    invoke-virtual {p0}, Lit/provaadblock/app/Main;->semina()V\n'; assert c.count(q)==1
+s=s[:i]+c.replace(q,'    invoke-static {p0}, '+E+'puntatore(Landroid/app/Activity;)V\n\n'+q)+s[j:]
 open(p,'w').write(s)
+r=t+'/s/it/provaadblock/app/Main$Puntatore$1.smali'; u=open(r).read(); i=u.index('    if-gez v2, :cond_97'); j=u.index('    :goto_98\n',i)+len('    :goto_98\n'); assert u.count(':goto_98')==2 and u.count(':cond_97')==u[i:j].count(':cond_97') and 'scorri:I' in u[i:j]
+u=u[:i]+'    iget-object v3, p0, Lit/provaadblock/app/Main$Puntatore$1;->this$1:Lit/provaadblock/app/Main$Puntatore;\n\n    iget v3, v3, Lit/provaadblock/app/Main$Puntatore;->y:F\n\n    invoke-static {v2, v3, v0, v1}, '+E+'argine(IFFF)Z\n\n    move-result v2\n'+u[j:]
+open(r,'w').write(u)
 # numero di versione nel manifest binario: l'attributo versionCode (0x0101021b)
 b=bytearray(open(t+'/v/AndroidManifest.xml','rb').read()); o=8; idx=None; fatto=0
 while o<len(b):
@@ -47,10 +56,22 @@ G
 cat > $T/g/org/mozilla/geckoview/WebExtensionController.java <<'G'
 package org.mozilla.geckoview; public class WebExtensionController { public GeckoResult<WebExtension> ensureBuiltIn(String a, String b) { return null; } public GeckoResult<WebExtension> install(String a, String b) { return null; } public GeckoResult<Void> uninstall(WebExtension x) { return null; } }
 G
-mkdir $T/gc; javac -nowarn --release 8 -d $T/gc $T/g/org/mozilla/geckoview/*.java 2>&1 | grep -A3 error && exit 1 || true
+cat > $T/g/org/mozilla/geckoview/GeckoSession.java <<'G'
+package org.mozilla.geckoview; public class GeckoSession { public PanZoomController getPanZoomController() { return null; } public boolean isOpen() { return false; } public void exitFullScreen() { } }
+G
+cat > $T/g/org/mozilla/geckoview/PanZoomController.java <<'G'
+package org.mozilla.geckoview; public class PanZoomController { public float getScrollFactor() { return 0; } public void onMotionEvent(android.view.MotionEvent e) { } public void scrollBy(ScreenLength x, ScreenLength y, int b) { } }
+G
+cat > $T/g/org/mozilla/geckoview/ScreenLength.java <<'G'
+package org.mozilla.geckoview; public class ScreenLength { public static ScreenLength fromPixels(double v) { return null; } }
+G
+cat > $T/g/org/mozilla/geckoview/GeckoPreferenceController.java <<'G'
+package org.mozilla.geckoview; public class GeckoPreferenceController { public static GeckoResult<Void> setGeckoPref(String n, Integer v, int b) { return null; } }
+G
+mkdir $T/gc; javac -nowarn --release 8 -cp $ANDROID -d $T/gc $T/g/org/mozilla/geckoview/*.java 2>&1 | grep -A3 error && exit 1 || true
 S=$Q/../box/src/it/tvitalia/siti; javac -nowarn -encoding UTF-8 --release 8 -cp $ANDROID:$T/gc -d $T/c $S/Lista.java $Q/browser/Esterno.java 2>&1 | grep -A3 error && exit 1 || true
 (cd $T/c && jar cf $T/c.jar . 2>/dev/null); dalvik-exchange --dex --min-sdk-version=26 --output=$T/n/classes3.dex $T/c.jar 2>&1 | grep -v Picked || true
-mkdir $T/n/assets; unzip -q -j $P assets/xpi/ubo.xpi -d $T/v; python3 -I $Q/browser/ubo.py $T/v/ubo.xpi $T/n/assets/ubo
+mkdir $T/n/assets; unzip -q -j $P assets/xpi/ubo.xpi -d $T/v; mkdir -p $T/n/assets/sonda; cp $Q/browser/sonda/* $T/n/assets/sonda/; python3 -I $Q/browser/ubo.py $T/v/ubo.xpi $T/n/assets/ubo
 cp $T/v/AndroidManifest.xml $T/n/; cp $P $T/a.apk; (cd $T/n && zip -q -r $T/a.apk AndroidManifest.xml $D.dex classes3.dex assets); zip -q -d $T/a.apk 'META-INF/*.SF' 'META-INF/*.RSA' META-INF/MANIFEST.MF
 zipalign -f -p 4 $T/a.apk $T/b.apk; apksigner sign --ks "$CHIAVE" --ks-pass env:CHIAVE_PASS --v1-signing-enabled true --v4-signing-enabled false --out "$U" $T/b.apk 2>&1 | grep -v Picked || true
 apksigner verify --print-certs "$U" 2>/dev/null | grep SHA-256; aapt dump badging "$U" 2>/dev/null | head -1 | cut -c1-90; echo "$T"

@@ -7,6 +7,8 @@ import java.lang.reflect.Method;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.mozilla.geckoview.GeckoResult;
+import org.mozilla.geckoview.GeckoSession;
+import org.mozilla.geckoview.PanZoomController;
 import org.mozilla.geckoview.WebExtension;
 import org.mozilla.geckoview.WebExtensionController;
 
@@ -29,10 +31,10 @@ public final class Esterno {
     private static String html(String t) { return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;"); }
     public static String casa(Activity a) {
         try {
-            JSONArray l = Lista.siti(a); if (l.length() == 0) return ""; StringBuilder s = new StringBuilder("<h2>I tuoi siti</h2><div class=g>");
+            JSONArray l = Lista.siti(a); if (l.length() == 0) return AIUTO; StringBuilder s = new StringBuilder("<h2>I tuoi siti</h2><div class=g>");
             for (int i = 0; i < l.length(); i++) { JSONObject x = l.optJSONObject(i); if (x != null) s.append("<a href=\"").append(html(x.optString("u"))).append("\">").append(html(x.optString("n"))).append("<small>").append(html(Lista.host(x.optString("u")))).append("</small></a>"); }
-            return s.append("</div>").toString();
-        } catch (RuntimeException e) { return ""; }
+            return s.append("</div>").append(AIUTO).toString();
+        } catch (RuntimeException e) { return AIUTO; }
     }
 
     // ---- uBlock interno, ritoccato da ubo.py ----
@@ -64,5 +66,83 @@ public final class Esterno {
         h.postDelayed(indietro, 40000);
         if (vecchio == null) metti.run(); else k.uninstall(vecchio).accept(new GeckoResult.Consumer<Void>() { public void accept(Void v) { metti.run(); } }, errore);
         return true;
+    }
+
+    // ---- telecomando: dalla pagina ai tasti del browser, e scorrimento ----
+    private static final String AIUTO = "<p style=\"opacity:.75\">Per i tasti del browser: tieni premuto Indietro, poi frecce e OK.</p>";
+    private static final java.util.Map<String, Field> CAMPI = new java.util.HashMap<String, Field>();
+    private static Object campo(Object o, String n) throws Exception {
+        String k = o.getClass().getName() + "." + n; Field f = CAMPI.get(k); if (f == null) { f = o.getClass().getDeclaredField(n); f.setAccessible(true); CAMPI.put(k, f); } return f.get(o);
+    }
+    private static Object chiama(Object o, String n, Class<?>[] t, Object... v) throws Exception { Method m = o.getClass().getDeclaredMethod(n, t); m.setAccessible(true); return m.invoke(o, v); }
+    private static boolean aperto(Activity a) throws Exception { return (Boolean) chiama(a, "aperto", new Class<?>[0]); }
+    private static final android.os.Handler FILO = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static Runnable attesa; private static boolean lungo, su, sulBordo; private static int scelto; private static android.view.View segnato;
+    private static java.util.List<android.view.View> tasti(Activity a) throws Exception {
+        android.view.ViewGroup b = (android.view.ViewGroup) campo(a, "barra"); java.util.List<android.view.View> l = new java.util.ArrayList<android.view.View>();
+        for (int i = 0; i < b.getChildCount(); i++) if (b.getChildAt(i).getVisibility() == android.view.View.VISIBLE) l.add(b.getChildAt(i)); return l;
+    }
+    /** La cornice sul tasto scelto si disegna sopra: il fuoco di Android sparisce quando si e' appena usato il puntatore. */
+    private static void segna(Activity a, int n) throws Exception {
+        java.util.List<android.view.View> l = tasti(a); if (segnato != null) segnato.setForeground(null); segnato = null; if (l.isEmpty()) return; scelto = (n + l.size()) % l.size(); segnato = l.get(scelto);
+        float d = a.getResources().getDisplayMetrics().density; android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(0x553DD6A3); g.setCornerRadius(10 * d); g.setStroke(Math.round(3 * d), 0xFFFFFFFF); segnato.setForeground(g);
+        if (segnato.getContentDescription() != null) segnato.announceForAccessibility(segnato.getContentDescription());
+    }
+    private static void sali(final Activity a) {
+        try {
+            if (a.isFinishing() || !(Boolean) campo(a, "pronto") || aperto(a)) return;
+            if ((Boolean) campo(a, "pieno")) { Object k = campo(a, "cor"); if (k != null) ((GeckoSession) campo(k, "s")).exitFullScreen(); FILO.postDelayed(new Runnable() { public void run() { try { if (!(Boolean) campo(a, "pieno")) sali(a); } catch (Exception e) { /* resta nella pagina */ } } }, 700); return; }
+            chiama(campo(a, "punt"), "nascondi", new Class<?>[0]); ((android.view.View) campo(a, "campo")).clearFocus(); su = true; segna(a, 0);
+        } catch (Exception e) { su = false; android.util.Log.e("Prova", "tasti", e); }
+    }
+    private static void scendi(Activity a, boolean fuoco) { su = false; if (segnato != null) segnato.setForeground(null); segnato = null; if (fuoco) try { ((android.view.View) campo(a, "gv")).requestFocus(); } catch (Exception e) { /* non serve */ } }
+    /** Guarda ogni tasto prima del browser. true: l'ha gia' usato. Indietro tenuto premuto porta ai tasti in alto; li' frecce, OK, e Giu' o Indietro per tornare alla pagina. */
+    public static boolean tasto(final Activity a, android.view.KeyEvent e) {
+        try {
+            int k = e.getKeyCode(); boolean giu = e.getAction() == android.view.KeyEvent.ACTION_DOWN, primo = giu && e.getRepeatCount() == 0;
+            if (su && (aperto(a) || (Boolean) campo(a, "pieno"))) scendi(a, false);
+            if (k == android.view.KeyEvent.KEYCODE_BACK) {
+                if (primo) { lungo = false; if (attesa != null) FILO.removeCallbacks(attesa); attesa = null; if (!su && !aperto(a)) { attesa = new Runnable() { public void run() { attesa = null; lungo = true; sali(a); } }; FILO.postDelayed(attesa, 600); } return su; }
+                if (giu) return su || lungo;
+                if (attesa != null) { FILO.removeCallbacks(attesa); attesa = null; }
+                if (lungo) { lungo = false; return true; }
+                if (su) { scendi(a, true); return true; }
+                return false;
+            }
+            if (k == android.view.KeyEvent.KEYCODE_BOOKMARK) { if (primo) { if (su) scendi(a, true); else sali(a); } return true; }
+            if (!su && primo && !detto && k >= 19 && k <= 22 && (Boolean) campo(a, "pronto")) { detto = true; android.content.SharedPreferences q = a.getSharedPreferences("esterno", 0); int n = q.getInt("aiuto", 0); if (n < 4) { q.edit().putInt("aiuto", n + 1).apply(); android.widget.Toast.makeText(a, "Per i tasti del browser tieni premuto Indietro", android.widget.Toast.LENGTH_LONG).show(); } }
+            if (!su) { if (primo && k == android.view.KeyEvent.KEYCODE_DPAD_UP) fuori = sulBordo; return false; }
+            boolean ok = k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER || k == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER;
+            if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT || k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) { if (giu) segna(a, scelto + (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1)); return true; }
+            if (k == android.view.KeyEvent.KEYCODE_DPAD_UP) return true;
+            if (k == android.view.KeyEvent.KEYCODE_DPAD_DOWN) { if (!giu) scendi(a, true); return true; }
+            if (ok) { if (!giu && premuto) { premuto = false; android.view.View v = segnato, c = (android.view.View) campo(a, "campo"); scendi(a, v != c); if (v == c) chiama(a, "tastiera", new Class<?>[]{android.view.View.class}, v); else if (v != null) v.performClick(); } else if (primo) premuto = true; return true; }
+            return false;
+        } catch (Exception x) { su = false; android.util.Log.e("Prova", "tasto", x); return false; }
+    }
+    private static boolean fuori, premuto, detto;
+    /** Il puntatore sale: al bordo della pagina si ferma e la pagina scorre. Se li' si preme di nuovo Su, esce verso i tasti. true: resta nella pagina. */
+    public static boolean argine(int dy, float y, float nuovo, float bordo) {
+        if (dy > 0 || nuovo > bordo + 1) { sulBordo = false; fuori = false; return false; }
+        if (dy == 0) return false;
+        if (y < bordo - 1 || fuori) return false;
+        sulBordo = true; return true;
+    }
+    /** Scorre quello che sta sotto il puntatore, come la rotella del mouse: Spotify e molte finestre scorrono dentro un riquadro, e muovere la pagina intera li' non fa niente. */
+    public static void scorri(Activity a, float dx, float dy) {
+        try {
+            Object k = campo(a, "cor"); if (k == null) return; GeckoSession s = (GeckoSession) campo(k, "s"); if (!s.isOpen()) return; PanZoomController z = s.getPanZoomController();
+            if (dx != 0) z.scrollBy(org.mozilla.geckoview.ScreenLength.fromPixels(dx), org.mozilla.geckoview.ScreenLength.fromPixels(0), 1);
+            if (dy == 0) return;
+            android.view.View g = (android.view.View) campo(a, "gv"); float x = (Float) campo(campo(a, "punt"), "x"), f = z.getScrollFactor(); if (x < 0) x = g.getWidth() / 2f; if (f <= 0) f = 64;
+            android.view.MotionEvent.PointerProperties p = new android.view.MotionEvent.PointerProperties(); p.id = 0; p.toolType = android.view.MotionEvent.TOOL_TYPE_MOUSE;
+            android.view.MotionEvent.PointerCoords c = new android.view.MotionEvent.PointerCoords(); c.x = x; c.y = g.getHeight() / 2f; c.setAxisValue(android.view.MotionEvent.AXIS_VSCROLL, -dy / f); long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent m = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_SCROLL, 1, new android.view.MotionEvent.PointerProperties[]{p}, new android.view.MotionEvent.PointerCoords[]{c}, 0, 0, 1, 1, 0, 0, android.view.InputDevice.SOURCE_MOUSE, 0);
+            z.onMotionEvent(m); m.recycle();
+        } catch (Exception e) { android.util.Log.e("Prova", "scorri", e); }
+    }
+    /** Il browser ha un puntatore: dirlo ai siti fa comparire i tasti che si vedono solo passandoci sopra, come il play di Spotify. */
+    public static void puntatore(Activity a) {
+        try { if (!(Boolean) campo(a, "tv")) return; for (String p : new String[]{"ui.primaryPointerCapabilities", "ui.allPointerCapabilities"}) org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(p, Integer.valueOf(6), 0); } catch (Exception e) { android.util.Log.e("Prova", "puntatore", e); }
     }
 }
