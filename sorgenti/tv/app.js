@@ -401,8 +401,8 @@ setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
 /* TV Italia nuova (dalla 21, cioe' 3.0): stesso programma ma un'altra app per Android, con la chiave in /chiavi del progetto. Per Android si chiama it.provaadblock.app,
    il nome che aveva il primo browser, perche' il lettore 11 sa installare solo quello. Solo la nuova ha NEG */
-var LETTORE=window.NEG||!window.NAT?24:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
- NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-24/',s:'@NUOVA@'};
+var LETTORE=window.NEG||!window.NAT?25:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
+ NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-25/',s:'@NUOVA@'};
 /* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
 function mostraPasso(n){var P=n===4?['Prima togli il browser vecchio','Premi OK: si aprono le app del box. Trova Prova Adblock, tieni premuto OK sulla sua icona e scegli Disinstalla. Se non c\u2019\u00e8, passa da Impostazioni del box, App, Prova Adblock. Poi riapri TV Italia Box: l\u2019installazione parte da l\u00ec.','Vai alle app del box']:n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli '+ANDR+' e attivalo, poi torna qui con Indietro.','Dai il permesso']:

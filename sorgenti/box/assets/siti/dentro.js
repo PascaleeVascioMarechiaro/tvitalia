@@ -29,6 +29,20 @@ if(D.documentElement){tutti(D.documentElement);poi()}
 /* ---- il link premuto davvero: un rinvio verso un altro sito che non era quel link si ferma ---- */
 window.addEventListener('click',function(e){if(!e.isTrusted)return;var p=e.composedPath?e.composedPath():[],i,h='';for(i=0;i<p.length;i++)if(p[i].tagName==='A'&&p[i].href){h=String(p[i].href);break}try{P.clic(h)}catch(x){}},true);
 
+/* ---- riquadri che scorrono dentro la pagina: si dice al telecomando se sotto il puntatore ce n'e' uno che puo' ancora andare su o giu'.
+   1 su e 2 giu': il puntatore e' vicino a quel bordo. 4 e 8: e' proprio sul bordo ---- */
+var px=-1,py=-1,sotto=null,rq=0,rt=0;
+function riquadro(){rt=0;var n=0,e=sotto,R=D.scrollingElement||D.documentElement,b,r,a,z,k,o,su1,giu1;
+ for(;e&&px>=0;e=e===R?null:genitore(e)){var q=e===R;if(!q&&e===D.body&&getComputedStyle(D.documentElement).overflowY==='visible')continue;if(q&&alto)break;
+  k=e.scrollHeight-e.clientHeight;if(k<4)continue;o=getComputedStyle(e).overflowY;if(q?o==='hidden':!/auto|scroll|overlay/.test(o))continue;
+  r=q?{top:0,bottom:innerHeight}:e.getBoundingClientRect();a=Math.max(0,r.top);b=Math.min(innerHeight,r.bottom);z=Math.min(70,(b-a)/4);su1=e.scrollTop>1;giu1=e.scrollTop<k-1;
+  if(!(n&1)&&su1&&py<a+z)n|=1|(py<a+18?4:0);if(!(n&2)&&giu1&&py>b-z)n|=2|(py>b-18?8:0);if(n)break}
+ if(n!==rq){rq=n;try{P.riquadro(IO,n)}catch(x){}}}
+function ripensa(){if(!rt)rt=setTimeout(riquadro,60)}
+window.addEventListener('mousemove',function(e){if(!e.isTrusted||su)return;px=e.clientX;py=e.clientY;sotto=e.composedPath?e.composedPath()[0]:e.target;if(sotto&&sotto.nodeType!==1)sotto=null;riquadro()},true);
+window.addEventListener('scroll',function(){if(px>=0)ripensa()},true);
+D.addEventListener('mouseleave',function(e){if(e.target===D||e.target===D.documentElement){px=-1;sotto=null;riquadro()}},true);
+
 /* ---- i video, anche quelli dentro i componenti chiusi ---- */
 try{var as=Element.prototype.attachShadow;Element.prototype.attachShadow=function(){var r=as.apply(this,arguments);RAD.push(r);if(foglio)try{attacca(r,foglio)}catch(e){}return r}}catch(e){}
 function cerca(q){var o=Array.prototype.slice.call(D.querySelectorAll(q)),i;for(i=0;i<RAD.length;i++)if(RAD[i].host.isConnected)o=o.concat(Array.prototype.slice.call(RAD[i].querySelectorAll(q)));return o}

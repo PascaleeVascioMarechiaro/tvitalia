@@ -25,6 +25,7 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.PixelCopy;
+import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -116,6 +117,8 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
     private final class Ponte {
         @JavascriptInterface public String stile(String u) { return adb ? Adblock.ora(Navigatore.this).stile(u) : ""; }
         @JavascriptInterface public String nomi(String u, String n) { if (!adb || n.length() > 200000) return ""; try { return Adblock.ora(Navigatore.this).stile(u, new JSONArray(n)); } catch (JSONException e) { return ""; } }
+        /** Che cosa puo' scorrere sotto il puntatore. Ogni riquadro parla per se': il "niente" di uno non cancella quello che ha detto un altro. */
+        @JavascriptInterface public void riquadro(final String di, final int n) { h.post(new Runnable() { public void run() { if (n != 0 || di.equals(riqDi)) { riq = n; riqDi = di; } } }); }
         @JavascriptInterface public void clic(final String u) { h.post(new Runnable() { public void run() { if (u.startsWith("http")) autorizza(u); } }); }
         @JavascriptInterface public void video(final String t) { if (t.length() < 500) h.post(new Runnable() { public void run() { try { JSONObject x = new JSONObject(t); String i = x.optString("i"); if (video.size() > 60) video.clear(); video.put(i, x); videoQuando.put(i, SystemClock.uptimeMillis()); String[] q = x.optString("q").split(" "); if (q.length == 4 && !x.optString("q").equals(misura) && (primo || pieno != null)) { misura = x.optString("q"); uscita.immagini(Navigatore.this, Double.parseDouble(q[3])); } decidi(); } catch (JSONException e) { /* niente */ } catch (NumberFormatException e) { /* niente */ } } }); }
     }
@@ -134,7 +137,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
         else if (autoPrimo && vero && pieno == null) primoPiano(m);
     }
     private void primoPiano(String m) { if (m.isEmpty()) { di("In questa pagina non vedo un video"); return; } autoPrimo = false; primo = true; videoSu = m; punta.setVisibility(View.GONE); comando("primo", m); if (!barraAperta()) di("Tieni premuto OK per la barra"); }
-    private void primoVia() { if (primo) comando("via", ""); primo = false; videoSu = ""; punta.setVisibility(View.VISIBLE); }
+    private void primoVia() { if (primo) comando("via", ""); primo = false; videoSu = ""; vedi(); }
 
     // ---- che cosa si puo' caricare ----
     private static String senzaDomanda(String u) { return u.replaceAll("[?#].*$", ""); }
@@ -150,7 +153,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
             if (passa(u, Build.VERSION.SDK_INT >= 24 && q.isRedirect())) { if (!u.equals(pagina)) autorizza(u); return false; }
             fermato = u; di("Ho fermato un rinvio a " + Lista.host(u)); return true;
         }
-        @Override public void onPageStarted(WebView w, String u, Bitmap i) { pagina = u; adb = Lista.adblock(Navigatore.this, u); caricata = false; primo = false; videoSu = ""; punta.setVisibility(View.VISIBLE); video.clear(); videoQuando.clear(); paginaQuando = SystemClock.uptimeMillis(); autoPrimo = !tornando; tornando = false; di("Apro " + (nomeSito.isEmpty() || !Lista.host(u).equals(Lista.host(primaPagina)) ? Lista.host(u) : nomeSito) + "\u2026"); if (!dentroRiquadri) w.evaluateJavascript(script(), null); }
+        @Override public void onPageStarted(WebView w, String u, Bitmap i) { pagina = u; adb = Lista.adblock(Navigatore.this, u); caricata = false; primo = false; videoSu = ""; riq = 0; vedi(); video.clear(); videoQuando.clear(); paginaQuando = SystemClock.uptimeMillis(); autoPrimo = !tornando; tornando = false; di("Apro " + (nomeSito.isEmpty() || !Lista.host(u).equals(Lista.host(primaPagina)) ? Lista.host(u) : nomeSito) + "\u2026"); if (!dentroRiquadri) w.evaluateJavascript(script(), null); }
         @Override public void onPageFinished(WebView w, final String u) {
             if (w != web) return; if (!dentroRiquadri) w.evaluateJavascript(script(), null); if (caricata) return; caricata = true; detto.setVisibility(View.GONE); if (!Lista.mem(Navigatore.this).getBoolean("spiegato", false)) { Lista.mem(Navigatore.this).edit().putBoolean("spiegato", true).apply(); di("Le frecce muovono il puntatore. Tieni premuto OK per la barra"); }
             // il sito scelto dalla lista di solito e' una diretta: se dopo un po' non va niente, si prova a farla partire
@@ -167,7 +170,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
     }
     private final class Finestra extends WebChromeClient {
         @Override public void onShowCustomView(View v, CustomViewCallback c) { if (pieno != null) { c.onCustomViewHidden(); return; } pieno = v; pienoVia = c; v.setBackgroundColor(Color.BLACK); radice.addView(v, 1, new FrameLayout.LayoutParams(-1, -1)); punta.setVisibility(View.GONE); }
-        @Override public void onHideCustomView() { if (pieno == null) return; radice.removeView(pieno); pieno = null; pienoVia.onCustomViewHidden(); punta.setVisibility(primo ? View.GONE : View.VISIBLE); tuttoSchermo(); }
+        @Override public void onHideCustomView() { if (pieno == null) return; radice.removeView(pieno); pieno = null; pienoVia.onCustomViewHidden(); vedi(); tuttoSchermo(); }
         /** Nessuna finestra in piu', anche con l'adblock spento. Se pero' era un link normale verso una pagina, la si apre qui. */
         @Override public boolean onCreateWindow(WebView w, boolean dialogo, boolean gesto, android.os.Message m) {
             if (gesto && !dialogo && SystemClock.uptimeMillis() - clicQuando < 1500) { final String u = clic; h.post(new Runnable() { public void run() { if (web != null && web(u) && !u.equals(pagina) && !(adb && Adblock.ora(Navigatore.this).blocca(u, pagina, Adblock.POPUP))) web.loadUrl(u); } }); return false; }
@@ -193,7 +196,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
     private boolean barraAperta() { return ((View) barra.getParent()).getVisibility() == View.VISIBLE; }
     private final Runnable barraVia = new Runnable() { public void run() { chiudiBarra(); } };
     private void chiudiBarra() { ((View) barra.getParent()).setVisibility(View.GONE); h.removeCallbacks(barraVia); }
-    private void voce(String t, Runnable r) { TextView v = testo(36, 0xfff3f1e7); v.setText(t); v.setPadding(d(30), d(20), d(30), d(20)); voci.addView(v); cosa.add(r); }
+    private void voce(String t, final Runnable r) { TextView v = testo(36, 0xfff3f1e7); v.setText(t); v.setPadding(d(30), d(20), d(30), d(20)); v.setOnClickListener(new View.OnClickListener() { public void onClick(View q) { r.run(); } }); voci.addView(v); cosa.add(r); }
     private void apriBarra() { scelta = 0; riempi(); ((View) barra.getParent()).setVisibility(View.VISIBLE); }
     private void riempi() {
         voci.removeAllViews(); cosa.clear(); final String u = pagina; final String m = migliore(); JSONObject x = video.get(primo ? videoSu : m); titolo.setText((nomeSito.isEmpty() || !Lista.host(u).equals(Lista.host(primaPagina)) ? Lista.host(u) : nomeSito) + comeVa(x));
@@ -204,7 +207,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
         voce(adb ? "Adblock acceso" : "Adblock spento", new Runnable() { public void run() { Lista.adblock(Navigatore.this, u, !adb); chiudiBarra(); di(adb ? "Adblock spento su questo sito" : "Adblock acceso su questo sito"); autoPrimo = true; tentato = false; web.reload(); } });
         voce("Ricarica", new Runnable() { public void run() { chiudiBarra(); autoPrimo = true; tentato = false; web.reload(); } });
         if (!fermato.isEmpty()) { final String f = fermato; voce("Vai a " + Lista.host(f), new Runnable() { public void run() { chiudiBarra(); fermato = ""; vai(f); } }); }
-        if (getPackageManager().getLaunchIntentForPackage(COMPLETO) != null || getPackageManager().getLeanbackLaunchIntentForPackage(COMPLETO) != null) voce("Browser completo", new Runnable() { public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(COMPLETO).addCategory(Intent.CATEGORY_BROWSABLE).putExtra("lista", Lista.fonte(Navigatore.this))); } catch (RuntimeException e) { di("Il browser completo non si apre"); } } });
+        if (getPackageManager().getLaunchIntentForPackage(COMPLETO) != null || getPackageManager().getLeanbackLaunchIntentForPackage(COMPLETO) != null) voce("Browser completo", new Runnable() { public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(COMPLETO).addCategory(Intent.CATEGORY_BROWSABLE).putExtra("lista", Lista.fonte(Navigatore.this))); } catch (RuntimeException e) { di("Browser TV non si apre: " + e.getClass().getSimpleName()); } } });
         voce("Torna alla TV", new Runnable() { public void run() { finish(); } }); scegli(0);
     }
     private void scegli(int k) {
@@ -238,19 +241,41 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
         if (web == null) return; if (SystemClock.uptimeMillis() - clicQuando > 1500) clic = ""; long t = SystemClock.uptimeMillis();
         for (int a = 0; a < 2; a++) { MotionEvent m = MotionEvent.obtain(t, t + a * 60, a == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, x, y, 0); m.setSource(InputDevice.SOURCE_TOUCHSCREEN); (pieno != null ? pieno : web).dispatchTouchEvent(m); m.recycle(); } punta.tocco();
     }
+    /** Il puntatore disegnato qui e quello del mouse del telecomando non si vedono mai insieme: vale l'ultimo usato, e l'altro riparte da li'. */
+    private boolean topo; private int riq, topoX, topoY; private String riqDi = ""; private long topoFermo;
+    private void vedi() { boolean si = !primo && pieno == null && !topo; punta.setVisibility(si ? View.VISIBLE : View.GONE); if (Build.VERSION.SDK_INT >= 24 && si) punta.setPointerIcon(PointerIcon.getSystemIcon(this, PointerIcon.TYPE_NULL)); }
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (e.isFromSource(InputDevice.SOURCE_MOUSE) && (e.getActionMasked() == MotionEvent.ACTION_HOVER_MOVE || e.getActionMasked() == MotionEvent.ACTION_HOVER_ENTER)) {
+            px = e.getX(); py = e.getY(); if (Math.abs(px - topoX) + Math.abs(py - topoY) > d(3)) { topoX = (int) px; topoY = (int) py; topoFermo = SystemClock.uptimeMillis(); if (!topo) { topo = true; vedi(); h.removeCallbacks(bordo); h.postDelayed(bordo, 250); } }
+        }
+        return super.dispatchGenericMotionEvent(e);
+    }
+    /** Il mouse del telecomando non ha la rotella: tenuto fermo sul bordo di un riquadro, o dello schermo, lo fa scorrere. */
+    private final Runnable bordo = new Runnable() { public void run() {
+        if (!topo) return; h.postDelayed(this, 250); if (web == null || primo || pieno != null || barraAperta() || SystemClock.uptimeMillis() - topoFermo < 500) return;
+        if ((riq & 8) != 0 || py > radice.getHeight() - d(12)) scorri(0, -1); else if ((riq & 4) != 0 || py < d(6)) scorri(0, 1);
+    } };
+    /** La pagina sente il puntatore come un mouse: si aprono i menu che si aprono passandoci sopra, e dentro.js dice se sotto c'e' un riquadro che scorre. */
+    private void sfiora() {
+        if (web == null || pieno != null) return; MotionEvent.PointerProperties p = new MotionEvent.PointerProperties(); p.id = 0; p.toolType = MotionEvent.TOOL_TYPE_MOUSE; MotionEvent.PointerCoords c = new MotionEvent.PointerCoords(); c.x = px; c.y = py; long t = SystemClock.uptimeMillis();
+        MotionEvent m = MotionEvent.obtain(t, t, MotionEvent.ACTION_HOVER_MOVE, 1, new MotionEvent.PointerProperties[] {p}, new MotionEvent.PointerCoords[] {c}, 0, 0, 1, 1, 0, 0, InputDevice.SOURCE_MOUSE, 0); web.dispatchGenericMotionEvent(m); m.recycle();
+    }
     private void freccia(int x, int y, int volta) {
         if (barraAperta()) { if (x != 0) scegli(x); else if (y > 0 || volta == 0) chiudiBarra(); return; } if (primo || pieno != null) { if (volta == 0) apriBarra(); return; }
+        if (topo) { topo = false; vedi(); }
+        // arrivati in fondo a un riquadro che ha ancora qualcosa sotto scorre lui, e il puntatore resta li'
+        if (y > 0 && (riq & 2) != 0 || y < 0 && (riq & 1) != 0) { scorri(0, -y); return; }
         int l = radice.getWidth(), a = radice.getHeight(); passo = volta == 0 ? d(28) : Math.min(d(90), passo + d(5)); px += x * passo; py += y * passo;
         // spingendo contro il bordo la pagina scorre; in cima, quando non c'e' piu' niente sopra, esce la barra
         if (py < 0) { if (volta == 0 && !web.canScrollVertically(-1)) apriBarra(); else scorri(0, 1); } else if (py > a - d(8)) scorri(0, -1); if (px < 0) scorri(-1, 0); else if (px > l - d(8)) scorri(1, 0);
-        px = Math.max(0, Math.min(l - d(8), px)); py = Math.max(0, Math.min(a - d(8), py)); punta.invalidate();
+        px = Math.max(0, Math.min(l - d(8), px)); py = Math.max(0, Math.min(a - d(8), py)); punta.invalidate(); sfiora();
     }
     private void scorri(float x, float y) {
         if (web == null) return; MotionEvent.PointerProperties p = new MotionEvent.PointerProperties(); p.id = 0; p.toolType = MotionEvent.TOOL_TYPE_MOUSE; MotionEvent.PointerCoords c = new MotionEvent.PointerCoords(); c.x = Math.max(4, Math.min(radice.getWidth() - 4, px)); c.y = Math.max(4, Math.min(radice.getHeight() - 4, py)); c.setAxisValue(MotionEvent.AXIS_VSCROLL, y); c.setAxisValue(MotionEvent.AXIS_HSCROLL, x);
         long t = SystemClock.uptimeMillis(); MotionEvent m = MotionEvent.obtain(t, t, MotionEvent.ACTION_SCROLL, 1, new MotionEvent.PointerProperties[] {p}, new MotionEvent.PointerCoords[] {c}, 0, 0, 1, 1, 0, 0, InputDevice.SOURCE_MOUSE, 0); web.dispatchGenericMotionEvent(m); m.recycle();
     }
     private void indietro() {
-        if (barraAperta()) { chiudiBarra(); return; } if (avvisato != null) { avvisoVia.run(); Pagina.vistoTutti(this); return; } if (pieno != null) { pienoVia.onCustomViewHidden(); View v = pieno; pieno = null; radice.removeView(v); punta.setVisibility(primo ? View.GONE : View.VISIBLE); return; }
+        if (barraAperta()) { chiudiBarra(); return; } if (avvisato != null) { avvisoVia.run(); Pagina.vistoTutti(this); return; } if (pieno != null) { pienoVia.onCustomViewHidden(); View v = pieno; pieno = null; radice.removeView(v); vedi(); return; }
         if (!primo && web != null && web.canGoBack()) { tornando = true; web.goBack(); return; } finish();
     }
 
