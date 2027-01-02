@@ -1,29 +1,19 @@
+// Come va la pagina, detto di rado e senza costringere il sito a ricalcolarsi: prima lo si chiedeva ogni secondo e mezzo, e i video andavano a scatti.
 (() => {
-  let errs = [];
-  const top = window === window.top;
+  const errs = [], top = window === window.top; let testo = 0, mis = null;
   addEventListener("error", e => { if (e.message && errs.length < 20) errs.push(String(e.message).slice(0, 200)); }, true);
-  const AVV = /ad[\s-]?block|adblocker|ad blocker|blocco (degli )?annunci|blocca(tore)?[- ]?(di |la )?(pubblicit|annunci)|disattiva.{0,40}(pubblicit|annunci|estension)|disable.{0,30}(ad|extension)|whitelist/i;
-  const visibile = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 40 && r.height > 10 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.05; };
-  const avviso = () => {
-    if (!document.body) return "";
-    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, i = 0;
-    while ((n = w.nextNode()) && i++ < 6000) {
-      const t = n.nodeValue.trim(); const p = n.parentElement;
-      if (t.length > 5 && p && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(p.tagName) && AVV.test(t) && visibile(p)) return t.slice(0, 160);
-    }
-    return "";
+  const invia = m => { try { browser.runtime.sendMessage(m); } catch (e) {} };
+  const giro = () => {
+    const l = [...document.querySelectorAll("video")]; if (!top && !l.length) return;
+    invia({t: "stato", url: location.href, top, video: l.map(x => ({stato: x.error ? "errore" : (!x.paused && x.currentTime > 0 && x.readyState > 2) ? "va" : (x.readyState > 1 ? "pronto" : "vuoto")})), errori: errs, pronta: document.readyState === "complete", testo, avviso: ""});
+    // immagini al secondo del video che sta andando: le dirette a 25 o 50 vogliono la TV a 50 Hz
+    const v = l.find(x => !x.paused && !x.ended && x.readyState > 2 && x.videoWidth >= 300), q = v && v.getVideoPlaybackQuality && v.getVideoPlaybackQuality(), t = performance.now();
+    if (!q) { mis = null; return; }
+    if (mis && mis.v === v && q.totalVideoFrames > mis.n) invia({t: "fps", url: location.href, fps: (q.totalVideoFrames - mis.n) * 1000 / (t - mis.t) / (v.playbackRate || 1)});
+    mis = {v, n: q.totalVideoFrames, t};
   };
-  const send = () => {
-    const v = [...document.querySelectorAll("video")].map(x => ({
-      stato: x.error ? "errore" : (!x.paused && x.currentTime > 0 && x.readyState > 2) ? "va" : (x.readyState > 1 ? "pronto" : "vuoto")}));
-    if (!top && !v.length) return;
-    try {
-      browser.runtime.sendMessage({t: "stato", url: location.href, top, video: v, errori: errs, pronta: document.readyState === "complete",
-        testo: top && document.body ? document.body.innerText.trim().length : 0, avviso: top ? avviso() : ""});
-    } catch (e) {}
-  };
-  addEventListener("load", () => setTimeout(send, 300));
-  setInterval(send, 1500);
+  addEventListener("load", () => setTimeout(() => { testo = top && document.body ? document.body.textContent.trim().length : 0; giro(); }, 2500));
+  setInterval(giro, 8000);
 })();
 // Spotify: una canzone parte col doppio clic, e col telecomando non si puo' fare. OK sulla riga vale come doppio clic; i tasti e i link dentro la riga restano com'erano.
 if (location.hostname === "open.spotify.com") addEventListener("click", e => {

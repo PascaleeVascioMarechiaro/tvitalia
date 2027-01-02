@@ -72,7 +72,8 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
     private int d(float x) { return Math.round(x * getResources().getDisplayMetrics().widthPixels / 1920f); }
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        if (!separato) { separato = true; if (Build.VERSION.SDK_INT >= 28) try { WebView.setDataDirectorySuffix("siti"); } catch (IllegalStateException e) { /* gia' in uso */ } }
+        vivi++; super.onCreate(b); uscita.eredita(this, getIntent().getIntExtra("modo", 0)); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         radice = new FrameLayout(this); radice.setBackgroundColor(Color.BLACK); setContentView(radice); tuttoSchermo();
         punta = new Punta(this); radice.addView(punta, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout sotto = new LinearLayout(this); sotto.setOrientation(LinearLayout.VERTICAL); sotto.setVisibility(View.GONE); sotto.setPadding(0, d(90), 0, d(44)); sotto.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[] {0xff0a2a25, 0xf20a2a25, 0x000a2a25}));
@@ -87,11 +88,15 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
     @SuppressWarnings("deprecation") private void tuttoSchermo() { getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY); }
     @Override public void onWindowFocusChanged(boolean si) { super.onWindowFocusChanged(si); if (si) tuttoSchermo(); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); da(i); }
-    private void da(Intent i) { String u = Lista.indirizzo(i.getStringExtra("u")); if (u == null) { finish(); return; } nomeSito = i.getStringExtra("n") == null ? "" : i.getStringExtra("n"); primaPagina = u; tentato = false; autoPrimo = true; if (web == null) crea(); web.clearHistory(); vai(u); }
-    @Override protected void onStart() { super.onStart(); ora = this; Posta.navigatore = this; }
+    private void da(Intent i) { String u = Lista.indirizzo(i.getStringExtra("u")); if (u == null) { finish(); return; } nomeSito = i.getStringExtra("n") == null ? "" : i.getStringExtra("n"); primaPagina = u; tentato = false; autoPrimo = true; if (web == null) crea(); web.clearHistory(); di("Apro " + (nomeSito.isEmpty() ? Lista.host(u) : nomeSito) + "\u2026"); parti(u, SystemClock.uptimeMillis()); }
+    /** La pagina aspetta che l'adblock abbia letto le liste, al massimo sei secondi. */
+    private void parti(final String u, final long da) { if (Adblock.arriva(this) && Lista.adblock(this, u) && SystemClock.uptimeMillis() - da < 6000) { h.postDelayed(new Runnable() { public void run() { if (web != null && u.equals(primaPagina)) parti(u, da); } }, 120); return; } vai(u); }
+    @Override protected void onStart() { super.onStart(); ora = this; Posta.navigatore = this; Posta.avvia(this); Posta.davanti = new Posta.Davanti() { public JSONObject stato() throws JSONException { Navigatore n = ora; return n == null ? null : n.stato(); } }; }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override protected void onStop() { super.onStop(); try { CookieManager.getInstance().flush(); } catch (RuntimeException e) { /* WebView assente */ } if (ora == this) { ora = null; Posta.navigatore = null; } Posta.stato(this); if (web != null) web.onPause(); if (!isFinishing()) finish(); } // con Home o un'altra app il sito si chiude: al ritorno c'e' la TV
-    @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); butta(); super.onDestroy(); new Handler(Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { if (ora == null) Adblock.libera(); } }, 180000); }
+    @Override protected void onStop() { super.onStop(); try { CookieManager.getInstance().flush(); } catch (RuntimeException e) { /* WebView assente */ } if (ora == this) { ora = null; Posta.navigatore = null; Posta.davanti = null; } Posta.stato(this); if (web != null) web.onPause(); if (!isFinishing()) finish(); } // con Home o un'altra app il sito si chiude: al ritorno c'e' la TV
+    /** Questo browser sta in un processo a parte: se un sito finisce la memoria o si rompe cade lui solo, e la TV resta dov'era. A browser chiuso il processo si spegne e la memoria torna libera. */
+    private static int vivi; private static boolean separato;
+    @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); butta(); super.onDestroy(); vivi--; new Handler(Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { if (vivi == 0) System.exit(0); } }, 2500); }
     private void butta() { if (web == null) return; WebView w = web; web = null; radice.removeView(w); w.stopLoading(); w.destroy(); }
 
     @SuppressWarnings({"SetJavaScriptEnabled", "deprecation"}) private void crea() {
@@ -103,7 +108,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
         CookieManager.getInstance().setAcceptCookie(true); CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Ponte(), ponte); dentroRiquadri = Dentro.metti(web, script()); web.setWebViewClient(new Cliente()); web.setWebChromeClient(new Finestra()); radice.addView(web, 0, new FrameLayout.LayoutParams(-1, -1)); web.requestFocus();
     }
-    private String script; private String script() { if (script == null) try { InputStream i = getAssets().open("siti/dentro.js"); try { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); script = o.toString("UTF-8").replace("@T@", gettone).replace("@P@", ponte); } finally { i.close(); } } catch (java.io.IOException e) { script = ""; } return script; }
+    private String script; private String script() { if (script == null) try { InputStream i = getAssets().open("siti/dentro.js"); try { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); script = o.toString("UTF-8").replace("@T@", gettone).replace("@P@", ponte).replace("@NO@", Formati.no()); } finally { i.close(); } } catch (java.io.IOException e) { script = ""; } return script; }
     private void vai(String u) { autorizza(u); primoVia(); web.loadUrl(u); }
     private void autorizza(String u) { clic = u; clicQuando = SystemClock.uptimeMillis(); }
 
@@ -112,8 +117,11 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
         @JavascriptInterface public String stile(String u) { return adb ? Adblock.ora(Navigatore.this).stile(u) : ""; }
         @JavascriptInterface public String nomi(String u, String n) { if (!adb || n.length() > 200000) return ""; try { return Adblock.ora(Navigatore.this).stile(u, new JSONArray(n)); } catch (JSONException e) { return ""; } }
         @JavascriptInterface public void clic(final String u) { h.post(new Runnable() { public void run() { if (u.startsWith("http")) autorizza(u); } }); }
-        @JavascriptInterface public void video(final String t) { if (t.length() < 500) h.post(new Runnable() { public void run() { try { JSONObject x = new JSONObject(t); String i = x.optString("i"); if (video.size() > 60) video.clear(); video.put(i, x); videoQuando.put(i, SystemClock.uptimeMillis()); decidi(); } catch (JSONException e) { /* niente */ } } }); }
+        @JavascriptInterface public void video(final String t) { if (t.length() < 500) h.post(new Runnable() { public void run() { try { JSONObject x = new JSONObject(t); String i = x.optString("i"); if (video.size() > 60) video.clear(); video.put(i, x); videoQuando.put(i, SystemClock.uptimeMillis()); String[] q = x.optString("q").split(" "); if (q.length == 4 && !x.optString("q").equals(misura) && (primo || pieno != null)) { misura = x.optString("q"); uscita.immagini(Navigatore.this, Double.parseDouble(q[3])); } decidi(); } catch (JSONException e) { /* niente */ } catch (NumberFormatException e) { /* niente */ } } }); }
     }
+    private final Uscita uscita = new Uscita(); private String misura = "";
+    /** Per capire da lontano un video che va a scatti. */
+    private String comeVa(JSONObject x) { String[] q = x == null ? new String[0] : x.optString("q").split(" "); return q.length != 4 ? "" : "   Video " + q[0].replace('x', '\u00d7') + ", " + q[3] + " immagini al secondo, perse " + q[1] + "%, fermo " + q[2] + (q[2].equals("1") ? " volta" : " volte"); }
     private void comando(String c, String x) { if (web != null) web.evaluateJavascript("window['" + gettone + "']&&window['" + gettone + "']('" + c + "','" + x.replaceAll("[^a-z0-9]", "") + "')", null); }
     private static double punti(JSONObject x) { boolean v = x.optBoolean("v"); return (v ? 4 : 0) + (v && !x.optBoolean("m") ? 3 : 0) + (x.optInt("d") < 0 || x.optInt("d") > 600 ? 1.5 : 0) + (x.optBoolean("g") ? -2 : 0) + Math.min(1, x.optInt("a") / 4e5); }
     private String migliore() { String b = ""; double p = -9; long t = SystemClock.uptimeMillis(); for (Map.Entry<String, JSONObject> e : video.entrySet()) { if (t - videoQuando.get(e.getKey()) > 8000 || e.getValue().optInt("a") == 0) continue; double q = punti(e.getValue()); if (q > p) { p = q; b = e.getKey(); } } return b; }
@@ -188,7 +196,7 @@ public final class Navigatore extends Activity implements Posta.Ascolto {
     private void voce(String t, Runnable r) { TextView v = testo(36, 0xfff3f1e7); v.setText(t); v.setPadding(d(30), d(20), d(30), d(20)); voci.addView(v); cosa.add(r); }
     private void apriBarra() { scelta = 0; riempi(); ((View) barra.getParent()).setVisibility(View.VISIBLE); }
     private void riempi() {
-        voci.removeAllViews(); cosa.clear(); final String u = pagina; final String m = migliore(); JSONObject x = video.get(primo ? videoSu : m); titolo.setText(nomeSito.isEmpty() || !Lista.host(u).equals(Lista.host(primaPagina)) ? Lista.host(u) : nomeSito);
+        voci.removeAllViews(); cosa.clear(); final String u = pagina; final String m = migliore(); JSONObject x = video.get(primo ? videoSu : m); titolo.setText((nomeSito.isEmpty() || !Lista.host(u).equals(Lista.host(primaPagina)) ? Lista.host(u) : nomeSito) + comeVa(x));
         if (x != null) { final String q = primo ? videoSu : m; voce(x.optBoolean("v") ? "Pausa" : "Riprendi", new Runnable() { public void run() { comando("pausa", q); chiudiBarra(); } }); }
         if (primo) voce("Mostra tutta la pagina", new Runnable() { public void run() { primoVia(); chiudiBarra(); } }); else voce("Video in primo piano", new Runnable() { public void run() { chiudiBarra(); if (m.isEmpty()) comando("avvia", ""); primoPiano(m); } });
         if (Lista.ha(this, "aggiunti", u)) voce("\u2605 Togli dai siti", new Runnable() { public void run() { Lista.togli(Navigatore.this, "aggiunti", u); di("Tolto dai siti"); riempi(); Posta.stato(Navigatore.this); } });

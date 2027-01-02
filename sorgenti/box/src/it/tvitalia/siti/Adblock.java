@@ -182,12 +182,14 @@ public final class Adblock {
     }
     /** Le regole occupano memoria: a browser chiuso da un po' si lasciano, tanto sul box ci sono i file. */
     static void libera() { ora = null; }
+    /** Le liste ci sono gia' sul box ma si stanno ancora leggendo: conviene aspettare un attimo prima di aprire il sito. */
+    static boolean arriva(Context c) { Adblock q = ora; return (q == null || q.regole < 1000) && new File(new File(c.getFilesDir(), "liste"), "0.txt").exists(); }
     private static void prepara(File d) throws IOException {
         Adblock a = base(); for (int i = 0; i < LISTE.length; i++) { File f = new File(d, i + ".txt"); if (!f.exists()) continue; InputStreamReader r = new InputStreamReader(new FileInputStream(f), "UTF-8"); try { a.leggi(r); } finally { r.close(); } }
         if (a.regole > 1000) ora = a;
     }
     private static boolean prendi(File d) {
-        int n = 0; for (int i = 0; i < LISTE.length; i++) try { String t = Lista.scarica(LISTE[i], 12000000); if (t.length() < 200 || t.trim().startsWith("<")) continue; File p = new File(d, i + ".tmp"); FileOutputStream o = new FileOutputStream(p); try { o.write(t.getBytes("UTF-8")); } finally { o.close(); } if (p.renameTo(new File(d, i + ".txt")) && i < 2) n++; } catch (IOException e) { /* si riprova la prossima volta */ }
+        int n = 0; for (int i = 0; i < LISTE.length; i++) try { String t = Lista.scarica(LISTE[i], 12000000); if (t.length() < 200 || t.trim().startsWith("<")) continue; File p = new File(d, i + "." + android.os.Process.myPid() + ".tmp"); FileOutputStream o = new FileOutputStream(p); try { o.write(t.getBytes("UTF-8")); } finally { o.close(); } if (p.renameTo(new File(d, i + ".txt")) && i < 2) n++; } catch (IOException e) { /* si riprova la prossima volta */ }
         return n == 2;
     }
     /** Che cosa sta chiedendo la pagina, da quel poco che dice la richiesta. */

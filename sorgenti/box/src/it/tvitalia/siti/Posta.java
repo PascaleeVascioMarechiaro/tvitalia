@@ -35,6 +35,14 @@ public final class Posta {
     static final String PAGINA = "https://pascaleevasciomarechiaro.github.io/tvitalia/";
     static String[] SMISTA = {"wss://broker.emqx.io:8084/mqtt", "wss://test.mosquitto.org:8081/mqtt"};
     static volatile Ascolto pagina, navigatore;
+    /** Quello che c'e' aperto sullo schermo, da raccontare al telefono. null: niente. */
+    interface Davanti { JSONObject stato() throws JSONException; }
+    static volatile Davanti davanti;
+    /** Nel browser completo il nome della TV e il foglio arrivati dal telefono vanno anche a TV Italia. */
+    interface Copia { void copia(String che, String cosa); }
+    static volatile Copia copia;
+    static String nomeTv(Context x) { return Lista.mem(x).getString("nomeTv", ""); }
+    static void nomeTv(Context x, String n) { n = Lista.pulito(n); if (n.length() > 30) n = n.substring(0, 30).trim(); Lista.mem(x).edit().putString("nomeTv", n).apply(); Copia k = copia; if (k != null) k.copia("nome", n); stato(x); }
     private static Posta ora; private static final Handler H = new Handler(Looper.getMainLooper());
 
     private final Context c; private final String canale; private final byte[] cifra; private volatile boolean fine; private final List<Filo> fili = new ArrayList<Filo>(); private final List<String> visti = new ArrayList<String>();
@@ -45,7 +53,7 @@ public final class Posta {
     static String chiave(Context x) { String k = Lista.mem(x).getString("chiave", ""); if (k.isEmpty()) { byte[] b = new byte[16]; new SecureRandom().nextBytes(b); k = Base64.encodeToString(b, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP); Lista.mem(x).edit().putString("chiave", k).apply(); } return k; }
     static String indirizzo(Context x) { return PAGINA + "#" + chiave(x); }
     /** Codice nuovo: i telefoni collegati prima non possono piu' mandare niente. */
-    static void nuovoCodice(Context x) { ferma(); Lista.mem(x).edit().remove("chiave").remove("visti").apply(); avvia(x); }
+    static void nuovoCodice(Context x) { ferma(); Lista.mem(x).edit().remove("chiave").remove("visti").remove("telefoni").apply(); avvia(x); }
     static boolean collegata() { Posta p = ora; if (p != null) for (Filo f : p.fili) if (f.dentro) return true; return false; }
 
     static byte[] impronta(String t) { try { return MessageDigest.getInstance("SHA-256").digest(t.getBytes("UTF-8")); } catch (Exception e) { throw new IllegalStateException(e); } }
@@ -60,7 +68,7 @@ public final class Posta {
     }
     /** Le cose che il telefono mostra: i siti di questa TV e che cosa c'e' aperto. */
     static void stato(Context c) {
-        try { JSONObject m = new JSONObject().put("c", "stato").put("foglio", !Lista.fonte(c).isEmpty()).put("siti", Lista.siti(c)).put("aggiunti", Lista.leggi(c, "aggiunti")); Navigatore n = Navigatore.ora; if (n != null) m.put("nav", n.stato()); manda(m); } catch (JSONException e) { /* niente */ }
+        try { JSONObject m = new JSONObject().put("c", "stato").put("foglio", !Lista.fonte(c).isEmpty()).put("siti", Lista.siti(c)).put("aggiunti", Lista.leggi(c, "aggiunti")); String n = nomeTv(c); if (!n.isEmpty()) m.put("tv", n); Davanti d = davanti; JSONObject q = d == null ? null : d.stato(); if (q != null) m.put("nav", q); manda(m); } catch (JSONException e) { /* niente */ }
     }
     private void arrivato(byte[] b) {
         final JSONObject m; try { m = new JSONObject(apri(cifra, "tv", b)); } catch (Exception e) { return; }
@@ -68,14 +76,23 @@ public final class Posta {
         // un comando vecchio non deve muovere la TV piu' tardi; un sito invece aspetta che la TV si accenda
         if (i.isEmpty() || i.length() > 40 || i.contains(",") || eta > (sito ? 3 * 864e5 : 9e5)) return;
         synchronized (visti) { if (visti.contains(i)) return; visti.add(i); while (visti.size() > 200) visti.remove(0); if (sito || cosa.equals("lista")) { StringBuilder s = new StringBuilder(); for (String x : visti.subList(Math.max(0, visti.size() - 60), visti.size())) if (!x.isEmpty()) s.append(x).append(','); Lista.mem(c).edit().putString("visti", s.toString()).apply(); } }
+        String t = m.optString("t"); if (t.matches("[0-9a-f]{12}")) telefono(t, m.optString("da"));
         try {
             if (sito) {
                 String u = Lista.indirizzo(m.optString("u")); if (u == null) return; JSONObject x = Lista.sito(m.optString("n"), u).put("da", Lista.pulito(m.optString("da"))).put("i", i).put("d", System.currentTimeMillis()).put("nuovo", eta < 6 * 36e5);
                 Lista.metti(c, "mandati", x, 12); manda(new JSONObject().put("c", "arrivato").put("id", i));
             } else if (cosa.equals("ciao")) { stato(c); return; }
-            else if (cosa.equals("lista")) { String u = m.optString("u"); if (!u.isEmpty() && (u = Lista.indirizzo(u)) == null) return; Lista.collega(c, u); Lista.aggiorna(c, new Lista.Fatto() { public void fatto(boolean x, String e) { try { manda(new JSONObject().put("c", "lista").put("errore", e).put("quanti", Lista.siti(c).length())); } catch (JSONException y) { /* niente */ } stato(c); avvisa(new JSONObject()); } }); return; }
+            else if (cosa.equals("nome")) { nomeTv(c, m.optString("n")); avvisa(new JSONObject()); return; }
+            else if (cosa.equals("lista")) { String u = m.optString("u"); if (!u.isEmpty() && (u = Lista.indirizzo(u)) == null) return; Lista.collega(c, u); Copia k = copia; if (k != null) k.copia("lista", u); Lista.aggiorna(c, new Lista.Fatto() { public void fatto(boolean x, String e) { try { manda(new JSONObject().put("c", "lista").put("errore", e).put("quanti", Lista.siti(c).length())); } catch (JSONException y) { /* niente */ } stato(c); avvisa(new JSONObject()); } }); return; }
         } catch (JSONException e) { return; }
         avvisa(m);
+    }
+    /** I telefoni abbinati a questa TV: il nome che si sono dati e l'ultima volta che si sono fatti vivi. */
+    private void telefono(String t, String n) {
+        JSONArray v = Lista.leggi(c, "telefoni"), o = new JSONArray(); JSONObject x = null; n = Lista.pulito(n); long ora = System.currentTimeMillis();
+        for (int i = 0; i < v.length(); i++) { JSONObject y = v.optJSONObject(i); if (y == null) continue; if (y.optString("t").equals(t)) x = y; else if (o.length() < 11) o.put(y); }
+        boolean nuovo = x == null; if (!nuovo && ora - x.optLong("d") < 36e5 && (n.isEmpty() || n.equals(x.optString("n")))) return;
+        try { JSONArray q = new JSONArray().put(new JSONObject().put("t", t).put("n", n.isEmpty() && x != null ? x.optString("n") : n).put("d", ora)); for (int i = 0; i < o.length(); i++) q.put(o.get(i)); Lista.mem(c).edit().putString("telefoni", q.toString()).apply(); avvisa(new JSONObject().put("c", "telefono").put("n", n).put("nuovo", nuovo)); } catch (JSONException e) { /* niente */ }
     }
     private static void avvisa(final JSONObject m) { H.post(new Runnable() { public void run() { Ascolto a = navigatore != null ? navigatore : pagina; if (a != null) a.arriva(m); } }); }
 

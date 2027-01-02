@@ -19,7 +19,7 @@ import org.json.JSONObject;
 public final class Lista {
     public interface Fatto { /** errore = "" se e' andata bene */ void fatto(boolean cambiata, String errore); }
     private Lista() { }
-    static SharedPreferences mem(Context c) { return c.getSharedPreferences("siti", Context.MODE_PRIVATE); }
+    @SuppressWarnings("deprecation") static SharedPreferences mem(Context c) { return c.getSharedPreferences("siti", Context.MODE_MULTI_PROCESS); /* il browser interno gira in un processo suo e scrive nello stesso file */ }
     public static String fonte(Context c) { return mem(c).getString("fonte", ""); }
     public static void collega(Context c, String u) { if (!u.equals(fonte(c))) mem(c).edit().putString("fonte", u).remove("lista").apply(); }
     static JSONArray leggi(Context c, String k) { try { return new JSONArray(mem(c).getString(k, "[]")); } catch (JSONException e) { return new JSONArray(); } }
@@ -126,4 +126,8 @@ public final class Lista {
         }
         throw new java.io.IOException("troppi rinvii");
     }
+
+    /** L'ultimo sito mandato dal telefono e non ancora guardato. */
+    static JSONObject nuovo(Context c) { JSONObject x = leggi(c, "mandati").optJSONObject(0); return x != null && x.optBoolean("nuovo") && System.currentTimeMillis() - x.optLong("d") < 6 * 36e5 ? x : null; }
+    static void vistoTutti(Context c) { JSONArray v = leggi(c, "mandati"); for (int i = 0; i < v.length(); i++) if (v.optJSONObject(i) != null) v.optJSONObject(i).remove("nuovo"); mem(c).edit().putString("mandati", v.toString()).apply(); }
 }

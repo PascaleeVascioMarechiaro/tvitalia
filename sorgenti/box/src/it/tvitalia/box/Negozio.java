@@ -48,7 +48,7 @@ class Negozio extends BroadcastReceiver {
         if (!APP.contains(p)) return false;
         Intent i = a.getPackageManager().getLeanbackLaunchIntentForPackage(p); if (i == null) i = a.getPackageManager().getLaunchIntentForPackage(p);
         // il browser completo legge lo stesso foglio di siti
-        if (i != null && p.equals(APP.get(0))) i.putExtra("lista", it.tvitalia.siti.Lista.fonte(a));
+        if (i != null && p.equals(APP.get(0))) i.putExtra("lista", it.tvitalia.siti.Lista.fonte(a)).putExtra("modo", a.getWindow().getAttributes().preferredDisplayModeId);
         try { a.startActivity(i); return true; } catch (Exception e) { return false; }
     }
     /** Chiede ad Android di togliere la TV Italia vecchia. */

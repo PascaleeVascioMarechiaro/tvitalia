@@ -20,6 +20,12 @@ s=s.replace(a,a+'''
     invoke-virtual {v0, v1, v2}, Landroid/webkit/WebView;->addJavascriptInterface(Ljava/lang/Object;Ljava/lang/String;)V
 ''')
 open(p,'w').write(s)
+import glob
+# se Android chiude la pagina mentre c'e' un sito davanti, TV Italia si rifa' solo al ritorno
+n=0
+for p in glob.glob(sys.argv[1].replace('Principale.smali','*.smali')):
+    s=open(p).read(); k=re.sub(r'invoke-virtual \{([vp]\d+)\}, L(?:it/tvitalia/box/Principale|android/app/Activity);->recreate\(\)V',r'invoke-static {\1}, Lit/tvitalia/siti/Pagina;->rinasci(Landroid/app/Activity;)V',s); n+=k!=s; open(p,'w').write(k)
+assert n==1,n
 P
 java -cp $CP org.jf.smali.Main a -a 34 $T/s -o $T/uno.dex
 mkdir -p $T/c $T/as/tv $T/as/siti $T/z; cp $R/sorgenti/box/assets/siti/dentro.js $T/as/siti/; javac -nowarn -encoding UTF-8 --release 8 -cp $ANDROID -d $T/c $R/sorgenti/box/src/it/tvitalia/box/Negozio.java $(find $R/sorgenti/box/src/it/tvitalia/siti $R/sorgenti/box/src/io $R/sorgenti/box/src/org -name '*.java') 2>&1 | grep -E error -A3 || true

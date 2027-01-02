@@ -401,8 +401,8 @@ setInterval(reGuarda,5000);setTimeout(reGuarda,300);
 /* ---- accensione ---- */
 /* TV Italia nuova (dalla 21, cioe' 3.0): stesso programma ma un'altra app per Android, con la chiave in /chiavi del progetto. Per Android si chiama it.provaadblock.app,
    il nome che aveva il primo browser, perche' il lettore 11 sa installare solo quello. Solo la nuova ha NEG */
-var LETTORE=window.NEG||!window.NAT?23:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
- NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-23/',s:'@NUOVA@'};
+var LETTORE=window.NEG||!window.NAT?24:11,NUOVA=21,ANDR=window.NEG?'TV Italia':'TV Italia Box',
+ NUOV={u:'https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/app-box/tvitalia-24/',s:'@NUOVA@'};
 /* una schermata con un solo tasto, aperta soltanto da Impostazioni: 2 permesso per aprirsi da sola, 3 il box non l'ha lasciata aprire */
 var PA=0,paT=0;
 function mostraPasso(n){var P=n===4?['Prima togli il browser vecchio','Premi OK: si aprono le app del box. Trova Prova Adblock, tieni premuto OK sulla sua icona e scegli Disinstalla. Se non c\u2019\u00e8, passa da Impostazioni del box, App, Prova Adblock. Poi riapri TV Italia Box: l\u2019installazione parte da l\u00ec.','Vai alle app del box']:n===2?['Apri TV Italia quando accendi il box','Manca un solo permesso. Nella schermata che si apre scegli '+ANDR+' e attivalo, poi torna qui con Indietro.','Dai il permesso']:
@@ -436,7 +436,7 @@ function righeVecchia(riga){var n=NAT.browser(),si=n>=NUOVA;
 /* App per il box: una schermata a parte sotto Impostazioni. Sono app separate dalla TV: chi non le vuole non vede niente.
    Le installa Negozio, che c'e' solo nella TV Italia nuova */
 var RAMO='https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/',
- APPB=[{k:'brw',p:'it.tvitalia.surfing',v:7,t:'Browser con adblock',d:'Per i siti che non vanno in Siti. Usa lo stesso foglio.',mb:134,u:RAMO+'app-box/browser-7/',s:'arm64-v8a:4e58a2974d9f12f1af0df5a8840b9f7baa1e3460b1567b7b1c33737f0846f098:140052065:2,armeabi-v7a:b5baaa74a42311fa368affbe4529d475b7de2606904d062e9283b9b881084e69:135882367:2'},
+ APPB=[{k:'brw',p:'it.tvitalia.surfing',v:8,t:'Browser TV',d:'Browser completo con adblock. Ha gi\u00e0 i siti del tuo foglio.',mb:134,u:RAMO+'app-box/browser-8/',s:'arm64-v8a:3291dafce7ef26416c2bbd838bd7e30af4e422a520510da755d9b8c53fb4f09d:140170897:2,armeabi-v7a:96bb0ab98904810c8faa32668f54e149061af8d661d6d2ffb9fc50c953b56cf4:135997103:2'},
   {k:'cam',p:'it.tvitalia.telecamere',v:1,t:'Telecamere',d:'Le telecamere di casa e le registrazioni.',mb:1,u:RAMO+'app-box/telecamere-1/',s:'tutti:a00a1c73387cfa6f3b87799d88c914a8d8df6b33fea66e678b0c84cd01e9fa10:66113:1'},
   {k:'yt',p:'it.tvitalia.youtube',v:3,t:'YouTube senza pubblicit\u00e0',d:'Salta anche gli sponsor. Le opzioni si aprono con Menu.',mb:1,u:RAMO+'app-box/youtube-3/',s:'tutti:0d85c0379b86803395decbe677cd856d7a67749d3f11e96a6ebe8b2c630d24b7:41537:1'}],
  appN={},appT={},zonaI='';
@@ -618,13 +618,15 @@ function vociSiti(){var R=[];function gr(g,l,x,s){for(var i=0;l&&i<l.length;i++)
  R.push({g:'Altro',t:'Scrivi un indirizzo',s:'Oppure una parola da cercare',fa:function(){SITI.scrivi()}});
  R.push({t:'Adblock '+(SD.adblock?'acceso':'spento'),s:SD.adblock?'La pubblicit\u00e0 \u00e8 bloccata. I popup restano bloccati sempre':'I popup restano bloccati lo stesso',fa:function(){SITI.adblock(!SD.adblock);leggiSiti()}});
  if((SD.aggiunti||[]).length+(SD.mandati||[]).length)R.push({t:'Togli tutti i preferiti',s:SD.siti&&SD.siti.length?'Quelli aggiunti qui e mandati dal telefono. Il foglio Google non cambia':'Quelli aggiunti qui e mandati dal telefono',fa:togliTutti});
+ if(SITI.nomeTv)R.push({t:SD.nome?'Questa TV si chiama '+SD.nome:'Dai un nome a questa TV',s:'Si legge sul telefono, per non sbagliare TV',fa:function(){SITI.nomeTv()}});
  R.push({t:'Scollega i telefoni',s:'Cambia il QR: chi l\u2019ha inquadrato prima non manda pi\u00f9 niente',fa:function(){if(Date.now()-scT>4000){scT=Date.now();return toast('Premi ancora OK per cambiare il QR')}scT=0;SITI.nuovoCodice();leggiSiti();toast('QR nuovo. Inquadralo di nuovo dal telefono')}});return R}
 var scT=0,tuT=0;
 function leggiSiti(){try{SD=JSON.parse(SITI.siti())}catch(e){SD={}}disSiti()}
+function telefoni(){var t=SD.telefoni||[],n=t.map(function(x){return x.n||'un telefono'});return n.length?'<i>'+(n.length>1?'Telefoni abbinati: ':'Abbinato: ')+esc(n.slice(0,3).join(', '))+(n.length>3?' e altri '+(n.length-3):'')+'</i>':''}
 function apriSiti(){chiudi();aperto='siti';siS=0;leggiSiti();show('siti',1);SITI.rileggi()}
 function disSiti(){var i,x,H='<h1>Siti</h1><div id="sl"><div id="sm">',k=SL[siS]&&SL[siS].t,y=0,sy=0;SL=vociSiti();siS=Math.max(0,Math.min(siS,SL.length-1));
  for(i=0;i<SL.length;i++){x=SL[i];if(x.g){H+='<h2>'+x.g+'</h2>';y+=i?92:62}if(i===siS)sy=y;H+='<div class="sr'+(i===siS?' f':'')+'" data-s="'+i+'"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></div>';y+=112}
- $('siti').innerHTML=H+'</div></div><div id="sq"><div id="sqr">'+(SD.qr||'')+'</div><b>Dal telefono alla TV</b><span>Inquadra il QR con la fotocamera: mandi un sito alla TV anche da fuori casa e colleghi il tuo foglio Google.</span>'+(SD.errore?'<em>'+esc(SD.errore)+'</em>':SD.foglio?'<i>Foglio collegato</i>':'')+'</div><p>'+(SL[siS].x?'Tieni premuto OK per toglierlo dalla lista':'Indietro: torna alla TV')+'</p>';
+ $('siti').innerHTML=H+'</div></div><div id="sq"><div id="sqr">'+(SD.qr||'')+'</div><b>'+(SD.nome?'Abbina a '+esc(SD.nome):'Abbina il telefono')+'</b><span>Inquadra il QR con la fotocamera. Quello che mandi arriva solo a questa TV, anche da fuori casa.</span>'+telefoni()+(SD.guasto?'<em>Ultima chiusura da sola: '+esc(SD.guasto)+'</em>':'')+(SD.errore?'<em>'+esc(SD.errore)+'</em>':SD.foglio?'<i>Foglio collegato</i>':'')+'</div><p>'+(SL[siS].x?'Tieni premuto OK per toglierlo dalla lista':'Indietro: torna alla TV')+'</p>';
  var a=812;$('sm').style.top=-Math.max(0,Math.min(sy-300,y-a))+'px'}
 function muoviSiti(d){siS=(siS+d+SL.length)%SL.length;disSiti()}
 function okSiti(){var x=SL[siS];if(x)x.fa()}
