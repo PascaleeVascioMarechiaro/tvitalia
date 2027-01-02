@@ -14,13 +14,10 @@ def metti(nome,dopo,cosa):
 E='Lit/tvitalia/siti/Esterno;->'
 metti('protected onCreate(','invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V\n','\n    invoke-virtual {p0}, Lit/provaadblock/app/Main;->getIntent()Landroid/content/Intent;\n\n    move-result-object p1\n\n    invoke-static {p0, p1}, '+E+'intento(Landroid/app/Activity;Landroid/content/Intent;)V\n')
 metti('protected onNewIntent(','invoke-super {p0, p1}, Landroid/app/Activity;->onNewIntent(Landroid/content/Intent;)V\n','\n    invoke-static {p0, p1}, '+E+'intento(Landroid/app/Activity;Landroid/content/Intent;)V\n')
-# la pagina iniziale nuova (Casa) sta sopra il motore: compare e sparisce con la barra. All'avvio si parte sempre da li', e le pagine di prima restano fra quelle aperte
-i,j=m('faiSchermo()V'); c=s[i:j]; assert c.count('return-void')==1; s=s[:i]+c.replace('return-void','invoke-static/range {p0 .. p0}, '+E+'schermo(Landroid/app/Activity;)V\n\n    return-void')+s[j:]
-q='    .registers 6\n'; i,j=m('barraAggiorna()V'); c=s[i:j]; assert c.count(q)==1; s=s[:i]+c.replace(q,q+'\n    invoke-static {p0}, '+E+'barra(Landroid/app/Activity;)V\n')+s[j:]
-i,j=m('primo()V'); c=s[i:j]; q='    if-eqz v1, :cond_57\n'; assert c.count(q)==1; c=c.replace(q,''); q='->nuovaScheda(Z)V\n'; assert c.count(q)==1; s=s[:i]+c.replace(q,q+'\n    invoke-static {p0}, '+E+'pronto(Landroid/app/Activity;)V\n')+s[j:]
-i,j=m('dietro()V'); c=s[i:j]; assert c.count('->apriMenu()V')==1; s=s[:i]+c.replace('->apriMenu()V','->casa()V')+s[j:]
-i,j=m('sonda(Lorg/json/JSONObject;)V'); c=s[i:j]; q='    .registers 19\n'; assert c.count(q)==1; s=s[:i]+c.replace(q,q+'\n    invoke-static/range {p0 .. p1}, '+E+'sonda(Landroid/app/Activity;Lorg/json/JSONObject;)V\n')+s[j:]
-r=t+'/s/it/provaadblock/app/Main$2.smali'; u=open(r).read(); q='.method public onConnect(Lorg/mozilla/geckoview/WebExtension$Port;)V\n    .registers 3\n'; assert u.count(q)==1; open(r,'w').write(u.replace(q,q+'\n    invoke-static {p1}, '+E+'porta(Lorg/mozilla/geckoview/WebExtension$Port;)V\n'))
+i,j=m('casa()V'); c=s[i:j]; k=c.index('new-array v1, v4, [[Ljava/lang/String;'); assert c.count('new-array v1, v4, [[Ljava/lang/String;')==1
+s=s[:i]+c[:k]+'invoke-static {p0}, '+E+'casa(Landroid/app/Activity;)Ljava/lang/String;\n\n    move-result-object v1\n\n    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n\n    '+c[k:]+s[j:]
+# si parte sempre dalla pagina iniziale: se un sito ha fatto chiudere il browser non deve riaprirsi da solo. Le pagine di prima restano fra quelle aperte
+i,j=m('primo()V'); c=s[i:j]; q='    if-eqz v1, :cond_57\n'; assert c.count(q)==1; s=s[:i]+c.replace(q,'')+s[j:]
 # uBlock interno: la lista delle estensioni passa da Esterno, e l'accensione di uBlock pure; la pagina iniziale non aspetta piu' la prova di un minuto e mezzo
 i,j=m('private synthetic lambda$onCreate$0('); c=s[i:j]; k=c.index('    if-eqz p1, :cond_2a'); c=c[:k]+'    invoke-static {p0, p1}, '+E+'filtra(Landroid/app/Activity;Ljava/util/List;)Ljava/util/List;\n\n    move-result-object p1\n\n'+c[k:]
 q='    invoke-virtual {p0, p1, v1, v0}, Lit/provaadblock/app/Main;->attiva('; assert c.count(q)==1; s=s[:i]+c.replace(q,'    const/4 v1, 0x0\n\n'+q)+s[j:]
@@ -77,13 +74,13 @@ mkdir -p $T/g/org/mozilla/geckoview; cat > $T/g/org/mozilla/geckoview/GeckoResul
 package org.mozilla.geckoview; public class GeckoResult<T> { public interface Consumer<T> { void accept(T t); } public GeckoResult<Void> accept(Consumer<T> a, Consumer<Throwable> b) { return null; } }
 G
 cat > $T/g/org/mozilla/geckoview/WebExtension.java <<'G'
-package org.mozilla.geckoview; public class WebExtension { public final String id = null; public final boolean isBuiltIn = Boolean.FALSE; public final MetaData metaData = null; public static class MetaData { public final String version = null; } public static class Port { public void postMessage(org.json.JSONObject x) { } } }
+package org.mozilla.geckoview; public class WebExtension { public final String id = null; public final boolean isBuiltIn = Boolean.FALSE; public final MetaData metaData = null; public static class MetaData { public final String version = null; } }
 G
 cat > $T/g/org/mozilla/geckoview/WebExtensionController.java <<'G'
 package org.mozilla.geckoview; public class WebExtensionController { public GeckoResult<WebExtension> ensureBuiltIn(String a, String b) { return null; } public GeckoResult<WebExtension> install(String a, String b) { return null; } public GeckoResult<Void> uninstall(WebExtension x) { return null; } }
 G
 cat > $T/g/org/mozilla/geckoview/GeckoSession.java <<'G'
-package org.mozilla.geckoview; public class GeckoSession { public PanZoomController getPanZoomController() { return null; } public boolean isOpen() { return false; } public void exitFullScreen() { } public void goBack() { } }
+package org.mozilla.geckoview; public class GeckoSession { public PanZoomController getPanZoomController() { return null; } public boolean isOpen() { return false; } public void exitFullScreen() { } }
 G
 cat > $T/g/org/mozilla/geckoview/PanZoomController.java <<'G'
 package org.mozilla.geckoview; public class PanZoomController { public float getScrollFactor() { return 0; } public void onMotionEvent(android.view.MotionEvent e) { } public void scrollBy(ScreenLength x, ScreenLength y, int b) { } }
@@ -92,13 +89,10 @@ cat > $T/g/org/mozilla/geckoview/ScreenLength.java <<'G'
 package org.mozilla.geckoview; public class ScreenLength { public static ScreenLength fromPixels(double v) { return null; } }
 G
 cat > $T/g/org/mozilla/geckoview/GeckoPreferenceController.java <<'G'
-package org.mozilla.geckoview; public class GeckoPreferenceController { public static GeckoResult<Void> setGeckoPref(String n, Integer v, int b) { return null; } public static GeckoResult<Void> setGeckoPref(String n, Boolean v, int b) { return null; } }
-G
-cat > $T/g/org/mozilla/geckoview/GeckoView.java <<'G'
-package org.mozilla.geckoview; public class GeckoView extends android.widget.FrameLayout { public GeckoView(android.content.Context c) { super(c); } public GeckoResult<android.graphics.Bitmap> capturePixels() { return null; } }
+package org.mozilla.geckoview; public class GeckoPreferenceController { public static GeckoResult<Void> setGeckoPref(String n, Integer v, int b) { return null; } }
 G
 mkdir $T/gc; javac -nowarn --release 8 -cp $ANDROID -d $T/gc $T/g/org/mozilla/geckoview/*.java 2>&1 | grep -A3 error && exit 1 || true
-S=$Q/../box/src/it/tvitalia/siti; javac -nowarn -encoding UTF-8 --release 8 -cp $ANDROID:$T/gc -d $T/c $S/{Lista,Posta,Uscita,Formati}.java $Q/../box/src/io/nayuki/qrcodegen/*.java $Q/browser/Esterno.java $Q/browser/Casa.java 2>&1 | grep -A3 error && exit 1 || true
+S=$Q/../box/src/it/tvitalia/siti; javac -nowarn -encoding UTF-8 --release 8 -cp $ANDROID:$T/gc -d $T/c $S/Lista.java $Q/browser/Esterno.java 2>&1 | grep -A3 error && exit 1 || true
 (cd $T/c && jar cf $T/c.jar . 2>/dev/null); dalvik-exchange --dex --min-sdk-version=26 --output=$T/n/classes3.dex $T/c.jar 2>&1 | grep -v Picked || true
 mkdir $T/n/assets; unzip -q -j $P assets/xpi/ubo.xpi -d $T/v; mkdir -p $T/n/assets/sonda; cp $Q/browser/sonda/* $T/n/assets/sonda/; python3 -I $Q/browser/ubo.py $T/v/ubo.xpi $T/n/assets/ubo
 cp $T/v/AndroidManifest.xml $T/n/; mkdir -p $T/n/res; cp $Q/browser/icona.png $T/n/res/Js.png; cp $Q/browser/banner.png $T/n/res/Ec.png; cp $P $T/a.apk; (cd $T/n && zip -q -r $T/a.apk AndroidManifest.xml $D.dex classes3.dex assets res); zip -q -d $T/a.apk 'META-INF/*.SF' 'META-INF/*.RSA' META-INF/MANIFEST.MF

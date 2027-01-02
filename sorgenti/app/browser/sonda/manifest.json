@@ -1,4 +1,4 @@
-{"manifest_version":2,"name":"Sonda","version":"1.2","browser_specific_settings":{"gecko":{"id":"sonda@provaadblock.it"}},
+{"manifest_version":2,"name":"Sonda","version":"1.3","browser_specific_settings":{"gecko":{"id":"sonda@provaadblock.it"}},
 "permissions":["webRequest","<all_urls>","nativeMessaging","geckoViewAddons","tabs"],
 "background":{"scripts":["bg.js"]},
 "content_scripts":[{"matches":["<all_urls>"],"js":["cs.js"],"run_at":"document_start"}]}

@@ -436,7 +436,7 @@ function righeVecchia(riga){var n=NAT.browser(),si=n>=NUOVA;
 /* App per il box: una schermata a parte sotto Impostazioni. Sono app separate dalla TV: chi non le vuole non vede niente.
    Le installa Negozio, che c'e' solo nella TV Italia nuova */
 var RAMO='https://raw.githubusercontent.com/PascaleeVascioMarechiaro/tvitalia/',
- APPB=[{k:'brw',p:'it.tvitalia.surfing',v:8,t:'Browser TV',d:'Browser completo con adblock. Ha gi\u00e0 i siti del tuo foglio.',mb:134,u:RAMO+'app-box/browser-8/',s:'arm64-v8a:3291dafce7ef26416c2bbd838bd7e30af4e422a520510da755d9b8c53fb4f09d:140170897:2,armeabi-v7a:96bb0ab98904810c8faa32668f54e149061af8d661d6d2ffb9fc50c953b56cf4:135997103:2'},
+ APPB=[{k:'brw',p:'it.tvitalia.surfing',v:9,t:'Browser TV',d:'Browser completo con adblock. Ha gi\u00e0 i siti del tuo foglio.',mb:134,u:RAMO+'app-box/browser-9/',s:'arm64-v8a:244799d412591ea339a6afd67f3daef766aa9a455af42fa2a3d420d46f0b2624:140138129:2,armeabi-v7a:be48e752131136a9e8adaf2e31a32e707557e0f387e031c6aaf6a74bf760107d:135968431:2'},
   {k:'cam',p:'it.tvitalia.telecamere',v:1,t:'Telecamere',d:'Le telecamere di casa e le registrazioni.',mb:1,u:RAMO+'app-box/telecamere-1/',s:'tutti:a00a1c73387cfa6f3b87799d88c914a8d8df6b33fea66e678b0c84cd01e9fa10:66113:1'},
   {k:'yt',p:'it.tvitalia.youtube',v:3,t:'YouTube senza pubblicit\u00e0',d:'Salta anche gli sponsor. Le opzioni si aprono con Menu.',mb:1,u:RAMO+'app-box/youtube-3/',s:'tutti:0d85c0379b86803395decbe677cd856d7a67749d3f11e96a6ebe8b2c630d24b7:41537:1'}],
  appN={},appT={},zonaI='';
