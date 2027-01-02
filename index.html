@@ -7,6 +7,7 @@
 h1{font-size:28px;line-height:1.2;margin:6px 0 2px}h2{font-size:19px;margin:34px 0 10px;color:#dcbf82;font-weight:600}p{margin:6px 0;color:#c3d5ce}[hidden]{display:none!important}
 input,select{width:100%;font:17px system-ui,-apple-system,sans-serif;padding:14px;border:0;border-radius:12px;background:#f3f1e7;color:#0a2a25;margin:0 0 10px}
 button{font:600 17px system-ui,-apple-system,sans-serif;padding:14px 16px;border:0;border-radius:12px;background:#1c4a41;color:#f3f1e7;min-height:50px}button:active{opacity:.7}.b{background:#dcbf82;color:#0a2a25;width:100%}
+#quale{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}#quale button{min-height:46px;padding:10px 16px}#quale .o{background:#dcbf82;color:#0a2a25}#nuova{background:#143c35;border:2px solid #dcbf82;border-radius:14px;padding:16px;margin:0 0 18px}#nuova p{margin:6px 0 12px}
 #stato{margin:8px 0 18px}#stato:before{content:"";display:inline-block;width:10px;height:10px;border-radius:5px;background:#ff9f7a;margin-right:8px}#stato.si:before{background:#7fd6a4}
 .s{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:8px;overflow:hidden}.s span{flex:1;min-width:0}.s b,.s i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s i{font-style:normal;font-weight:400;font-size:14px;color:#a9c3ba}.s em{font-style:normal;color:#dcbf82}
 #det{position:fixed;left:14px;right:14px;bottom:14px;max-width:532px;margin:0 auto;padding:16px;border-radius:14px;background:#f3f1e7;color:#0a2a25;font-weight:600;text-align:center}
@@ -15,7 +16,8 @@ button{font:600 17px system-ui,-apple-system,sans-serif;padding:14px 16px;border
 </style></head><body>
 <div id="no" hidden><h1>Apri sulla TV</h1><p>Per collegare una TV apri <b>TV Italia</b>, entra in <b>Siti</b> e inquadra il QR con la fotocamera del telefono.</p></div>
 <div id="si" hidden>
-<h1 id="nomeTv"></h1><p id="stato">Cerco la TV…</p><select id="quale" hidden aria-label="Quale TV"></select>
+<h1 id="nomeTv"></h1><p id="stato">Cerco la TV…</p><div id="quale" hidden role="group" aria-label="A quale TV mandi"></div>
+<div id="nuova" hidden><b>Telefono abbinato a questa TV</b><p>Quello che mandi da qui arriva solo a lei. Dalle un nome, per riconoscerla dalle altre di casa.</p><input id="stanza" maxlength="30" placeholder="Per esempio: Salotto"><input id="chi" maxlength="30" placeholder="Il tuo nome, lo legge chi guarda"><button class="b" id="fatto">Fatto</button></div>
 <input id="link" type="url" inputmode="url" placeholder="Incolla qui il link" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="b" id="manda">Manda alla TV</button>
 <p id="come">Sulla TV compare un avviso piccolo in un angolo. Il sito si apre solo se qualcuno preme OK.</p>
 <div id="aiuto" hidden><h2>Adesso sulla TV: <span id="nav"></span></h2><p id="vid"></p>
@@ -32,7 +34,7 @@ button{font:600 17px system-ui,-apple-system,sans-serif;padding:14px 16px;border
 <script>
 'use strict';
 var SMISTA=['wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'],PROVA=/^#prova=(\d+)&(.*)/.exec(location.hash);if(PROVA&&/^(localhost|127\.)/.test(location.hostname)){SMISTA=['ws://127.0.0.1:'+PROVA[1]+'/mqtt'];location.hash=PROVA[2]}
-var $=function(i){return document.getElementById(i)},E=new TextEncoder,D=new TextDecoder,TV=leggi('tv',[]),ora=null,fili=[],S=null,visti={},attesa={},C={},vivo=0;
+var $=function(i){return document.getElementById(i)},E=new TextEncoder,D=new TextDecoder,TV=leggi('tv',[]),ora=null,fili=[],S=null,visti={},attesa={},C={},vivo=0,nuovaTv=false;
 function leggi(k,d){try{var x=JSON.parse(localStorage.getItem('tvi.'+k));return x==null?d:x}catch(e){return d}}
 function scrivi(k,x){try{localStorage.setItem('tvi.'+k,JSON.stringify(x))}catch(e){}}
 function di(t){$('det').textContent=t;$('det').hidden=false;clearTimeout(di.t);di.t=setTimeout(function(){$('det').hidden=true},5000)}
@@ -40,8 +42,11 @@ function esa(b){return Array.prototype.map.call(new Uint8Array(b),function(x){re
 function indirizzo(t){t=t.trim();var m=/https?:\/\/[^\s"<>]+/i.exec(t);if(m)return m[0];return /^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?([\/?#]\S*)?$/i.test(t)?'https://'+t:''}
 
 /* ---- la chiave sta nel QR, dopo il #: il telefono non la manda a nessuno ---- */
-(function(){var k=location.hash.slice(1),i;if(/^[\w-]{22}$/.test(k)){for(i=0;i<TV.length;i++)if(TV[i].k===k)break;if(i===TV.length)TV.push({k:k,n:TV.length?'TV '+(TV.length+1):'La TV'});scrivi('tv',TV);scrivi('ultima',k)}})();
+(function(){var k=location.hash.slice(1),i;if(/^[\w-]{22}$/.test(k)){for(i=0;i<TV.length;i++)if(TV[i].k===k)break;if(i===TV.length){TV.push({k:k,n:TV.length?'TV '+(TV.length+1):'La TV'});nuovaTv=true}scrivi('tv',TV);scrivi('ultima',k)}})();
 window.addEventListener('hashchange',function(){if(/^#[\w-]{22}$/.test(location.hash)&&(!ora||location.hash.slice(1)!==ora.k))location.reload()});
+/* il nome di questo telefono per la TV: a caso, serve solo a contarlo fra quelli abbinati */
+var IO=leggi('tel','');if(!/^[0-9a-f]{12}$/.test(IO)&&window.crypto){IO=esa(crypto.getRandomValues(new Uint8Array(6)));scrivi('tel',IO)}
+function ciao(){return invia({c:'ciao',t:IO,da:leggi('io','')})}
 async function prepara(t){var s=function(x){return crypto.subtle.digest('SHA-256',E.encode(x+t.k))};return{canale:'tvi/'+esa(await s('canale')).slice(0,32),cifra:await crypto.subtle.importKey('raw',await s('cifra'),'AES-GCM',false,['encrypt','decrypt'])}}
 async function chiudi(o){var iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:E.encode('tv')},C.cifra,E.encode(JSON.stringify(o)))),r=new Uint8Array(12+c.length);r.set(iv);r.set(c,12);return r}
 async function apri(b){return JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:E.encode('telefono')},C.cifra,b.slice(12))))}
@@ -57,25 +62,25 @@ function Filo(u,canale){var w,buf=new Uint8Array(0),ping,pausa=2000,io={su:false
  io.pubblica=function(d,b,resta){if(!io.su||w.readyState!==1)return false;pacco(0x30|(resta?1:0),t(d).concat(Array.from(b)));return true};io.chiudi=function(){io.fine=true;try{w.close()}catch(e){}};parti();return io}
 
 async function arriva(b){var m;try{m=await apri(b)}catch(e){return}if(!m.i||visti[m.i]||Math.abs(Date.now()-m.d)>9e5)return;visti[m.i]=1;vivo=Date.now();
- if(m.c==='stato'){S=m;if((m.app||'')!==(ora.app||'')){ora.app=m.app||'';scrivi('tv',TV)}var x={siti:m.siti,aggiunti:m.aggiunti,foglio:m.foglio};scrivi('s.'+ora.k,x);disegna()}
+ if(m.c==='stato'){S=m;if(ora.dn&&m.app!=='Siti'){if(m.tv===ora.dn){delete ora.dn;scrivi('tv',TV)}else invia({c:'nome',n:ora.dn,t:IO,da:leggi('io','')})}else if(m.tv&&m.tv!==ora.n){ora.n=String(m.tv).slice(0,30);scrivi('tv',TV);scelte();$('tv').value=ora.n;if(!$('stanza').value)$('stanza').value=ora.n}if((m.app||'')!==(ora.app||'')){ora.app=m.app||'';scrivi('tv',TV)}var x={siti:m.siti,aggiunti:m.aggiunti,foglio:m.foglio};scrivi('s.'+ora.k,x);disegna()}
  else if(m.c==='arrivato'){{clearTimeout(attesa[m.id]);delete attesa[m.id];di('Arrivato. Sulla TV c’è l’avviso: basta premere OK')}}
  else if(m.c==='lista')di(m.errore||'Foglio letto: '+m.quanti+(m.quanti===1?' sito':' siti'));
  else if(m.c==='foto'&&/^[A-Za-z0-9+\/=]+$/.test(m.j)){$('im').src='data:image/jpeg;base64,'+m.j;$('fo').hidden=false}
  mostraStato()}
 /* sulla Samsung c'e' l'app Siti al posto di TV Italia */
 function nomeApp(){return ora&&ora.app==='Siti'?'l’app Siti':'TV Italia'}
-function collegato(){invia({c:'ciao'});mostraStato()}
+function collegato(){ciao();mostraStato()}
 function mostraStato(){var su=fili.some(function(f){return f.su}),v=Date.now()-vivo<1e5;$('stato').className=su&&v?'si':'';$('stato').textContent=!su?'Mi collego…':v?'La TV è accesa':'TV spenta, o '+nomeApp()+' non è aperta'}
-setInterval(function(){if(!document.hidden&&fili.length)invia({c:'ciao'});mostraStato()},45000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&fili.length)invia({c:'ciao'})});
+setInterval(function(){if(!document.hidden&&fili.length)ciao();mostraStato()},45000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&fili.length)ciao()});
 
 async function sito(u,n){if(!leggi('io','')){var x=prompt('Come ti chiami? Chi guarda la TV legge «… ti manda»','');if(x)scrivi('io',x.trim().slice(0,30));$('io').value=leggi('io','')}
- var i=await invia({c:'sito',u:u,n:n||'',da:leggi('io','')},true);if(!i)return di('Non sono ancora collegato. Riprova fra qualche secondo');di('Mandato…');attesa[i]=setTimeout(function(){delete attesa[i];di('Mandato. La TV è spenta: l’avviso comparirà quando si apre '+nomeApp())},7000);return true}
+ var i=await invia({c:'sito',t:IO,u:u,n:n||'',da:leggi('io','')},true);if(!i)return di('Non sono ancora collegato. Riprova fra qualche secondo');di('Mandato…');attesa[i]=setTimeout(function(){delete attesa[i];di('Mandato. La TV è spenta: l’avviso comparirà quando si apre '+nomeApp())},7000);return true}
 function riga(x,copia){var b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('b'),i=document.createElement('i'),e=document.createElement('em');b.className='s';t.textContent=x.n;i.textContent=x.u.replace(/^https?:\/\/(www\.)?/,'');e.textContent='Manda';s.append(t,i);b.append(s,e);b.onclick=function(){sito(x.u,x.n)};return b}
 function disegna(){var L=$('liste'),l=S||leggi('s.'+ora.k,{}),g=[['I tuoi siti',l.siti],['Aggiunti sulla TV',l.aggiunti]];L.textContent='';
  g.forEach(function(q){if(!q[1]||!q[1].length)return;var h=document.createElement('h2');h.textContent=q[0];L.append(h);q[1].forEach(function(x){L.append(riga(x))});
   if(q[0]==='Aggiunti sulla TV'){var c=document.createElement('button');c.textContent='Copiali per il foglio';c.onclick=function(){var t=q[1].map(function(x){return x.n.replace(/\t/g,' ')+'\t'+x.u}).join('\n'),k=function(){di('Copiati. Incollali nel foglio: nome e link vanno già nelle colonne giuste')};navigator.clipboard.writeText(t).then(k,function(){di('Il telefono non mi lascia copiare')})};L.append(c)}});
- var n=S&&S.nav;$('aiuto').hidden=!n;if(n){$('nav').textContent=n.n;$('vid').textContent=n.video?'Il video sta andando.':'Il video non è ancora partito.';$('primo').textContent=n.primo?'Mostra tutta la pagina':'Video a tutto schermo'}else{$('fo').hidden=true}
+ var n=S&&S.nav;$('aiuto').hidden=!n;if(n){$('nav').textContent=n.n;$('vid').textContent=n.video?'Il video sta andando.':'Il video non è ancora partito.';$('primo').hidden=!!n.semplice;$('primo').textContent=n.primo?'Mostra tutta la pagina':'Video a tutto schermo'}else{$('fo').hidden=true}
  $('fgs').textContent=l.foglio?'Il foglio Google è già collegato. Per cambiarlo incolla un altro link':'Incolla il link del foglio Google con i tuoi siti: si fa una volta sola'}
 function comando(o,foto){invia(o).then(function(i){if(!i)return di('Non sono collegato');if(foto||!$('fo').hidden)setTimeout(function(){if(o.c!=='foto')invia({c:'foto'})},1200)})}
 $('manda').onclick=async function(){var u=indirizzo($('link').value);if(!u)return di('Incolla un link, per esempio https://www.raiplay.it');if(await sito(u,''))$('link').value=''};
@@ -84,11 +89,12 @@ $('im').onclick=function(e){var r=this.getBoundingClientRect();comando({c:'tocca
 /* i colpi vicini sulla stessa freccia partono insieme */
 var fk='',fn=0,ft;$('fr').onclick=function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-k');if(!k)return;if(k===fk)fn++;else{colpi();fk=k;fn=1}clearTimeout(ft);if(k==='ok'||k==='indietro')colpi();else ft=setTimeout(colpi,350)};
 function colpi(){clearTimeout(ft);if(fk)comando({c:'tasto',k:fk,n:fk==='ok'||fk==='indietro'?1:Math.min(fn*3,20)});fk='';fn=0}
-$('io').onchange=function(){scrivi('io',this.value.trim())};$('tv').onchange=function(){ora.n=this.value.trim()||'La TV';scrivi('tv',TV);scelte()};
+$('io').onchange=function(){scrivi('io',this.value.trim())};$('tv').onchange=function(){chiama(this.value)};
+function chiama(n){n=n.trim();ora.n=n||'La TV';if(n)ora.dn=n;scrivi('tv',TV);scelte();$('tv').value=n;ciao()}
+$('fatto').onclick=function(){var x=$('chi').value.trim();if(x){scrivi('io',x);$('io').value=x}if($('stanza').value.trim())chiama($('stanza').value);ciao();nuovaTv=false;$('nuova').hidden=true;di('Fatto. Questo telefono \u00e8 abbinato a '+ora.n)};
 $('collega').onclick=async function(){var u=indirizzo($('foglio').value);if(!u)return di('Incolla il link del foglio');if(Date.now()-vivo>1e5)return di('Per collegare il foglio la TV deve essere accesa su '+nomeApp());if(await invia({c:'lista',u:u})){$('foglio').value='';di('La TV legge il foglio…')}};
 $('via').onclick=function(){if(!confirm('Tolgo questa TV dal telefono?'))return;TV=TV.filter(function(t){return t!==ora});scrivi('tv',TV);try{localStorage.removeItem('tvi.s.'+ora.k)}catch(e){}history.replaceState(null,'',location.pathname);location.reload()};
-$('quale').onchange=function(){scegli(TV[this.selectedIndex])};
-function scelte(){$('nomeTv').textContent=ora.n;$('quale').hidden=TV.length<2;$('quale').textContent='';TV.forEach(function(t){var o=document.createElement('option');o.textContent=t.n;o.selected=t===ora;$('quale').append(o)})}
-async function scegli(t){fili.forEach(function(f){f.chiudi()});fili=[];ora=t;S=null;vivo=0;scrivi('ultima',t.k);$('tv').value=t.n;$('io').value=leggi('io','');scelte();disegna();C=await prepara(t);if(ora===t)fili=SMISTA.map(function(u){return Filo(u,C.canale)});mostraStato()}
-if(!TV.length||!window.crypto||!crypto.subtle)$('no').hidden=false;else{$('si').hidden=false;var u=leggi('ultima','');scegli(TV.filter(function(t){return t.k===u})[0]||TV[0])}
+function scelte(){$('nomeTv').textContent=ora.n;$('link').placeholder='Link da aprire su '+ora.n;$('quale').hidden=TV.length<2;$('quale').textContent='';TV.forEach(function(t){var o=document.createElement('button');o.textContent=t.n;if(t===ora)o.className='o';o.setAttribute('aria-pressed',t===ora);o.onclick=function(){if(t!==ora){$('nuova').hidden=true;scegli(t)}};$('quale').append(o)})}
+async function scegli(t){fili.forEach(function(f){f.chiudi()});fili=[];ora=t;S=null;vivo=0;scrivi('ultima',t.k);$('tv').value=t.n;$('io').value=leggi('io','');scelte();if(nuovaTv){$('nuova').hidden=false;$('chi').value=leggi('io','')}disegna();C=await prepara(t);if(ora===t)fili=SMISTA.map(function(u){return Filo(u,C.canale)});mostraStato()}
+if(!TV.length||!window.crypto||!crypto.subtle)$('no').hidden=false;else{$('si').hidden=false;var u=leggi('ultima','');nuovaTv=nuovaTv&&TV.length>0;scegli(TV.filter(function(t){return t.k===u})[0]||TV[0])}
 </script></body></html>
